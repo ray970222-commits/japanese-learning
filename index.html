@@ -31,11 +31,11 @@ rt{font-size:.55em;color:var(--sub);font-weight:500}.nofuri rt{display:none}
 <body>
 <style>
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav .in{display:flex;gap:22px;align-items:center}
+nav .in{display:flex;gap:clamp(10px,4.5vw,22px);align-items:center}
 nav a{color:var(--ink);text-decoration:none;padding:11px 0;border-bottom:3px solid transparent;white-space:nowrap}
 nav a.on{border-color:var(--red);font-weight:700}
 </style>
-<nav><div class="in"><a href="#home">路線圖</a><a href="#kana">五十音</a><a href="#more">加強</a><a href="#words">生詞本</a></div></nav>
+<nav><div class="in"><a href="#home">路線圖</a><a href="#kana">五十音</a><a href="#more">加強</a><a href="#quiz">測驗</a><a href="#words">生詞本</a></div></nav>
 
 <main id="v-home">
 <style>
@@ -150,8 +150,33 @@ button.k:hover{color:var(--link)}.k.playing{box-shadow:inset 0 0 0 2px var(--red
 </style>
 <div class="in pad" id="mbox"><p>載入中…</p></div></main>
 
+<main id="v-quiz" hidden>
+<style>
+.qset fieldset{border:0;padding:0;margin:26px 0 0}.qset legend,.qset .lb{font-weight:700;font-size:19px;padding:0;display:block}
+.kd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));column-gap:40px;margin-top:8px;border-top:3px solid var(--ink)}
+.kd label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
+.kd input{width:20px;height:20px;margin:4px 0 0;accent-color:var(--red)}.kd b{display:block;line-height:1.5}.kd small{color:var(--sub);font-size:14px;display:block;line-height:1.5}
+.kd .off{color:var(--sub);cursor:default}
+.qset select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);min-height:48px;padding:0 10px;width:100%;max-width:420px;margin-top:8px}
+.qstat{color:var(--sub);margin-top:8px}
+.qhd{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--sub);font-size:15px}.qhd button{min-height:44px;color:var(--link)}
+.qbar{height:6px;background:var(--line)}.qbar i{display:block;height:100%;background:var(--red)}
+.ask{color:var(--sub);margin-top:18px}.qw{font-size:clamp(30px,9vw,44px);line-height:1.6;margin-top:2px;overflow-wrap:anywhere}.qw.s{font-size:23px;line-height:2;margin-top:6px}
+.qw:has(rt){margin-top:14px}
+.qz{font-size:18px;margin-top:2px}.qt{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.qt .btn{border-color:var(--line);font-weight:400;padding-inline:14px}
+.gap{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--red);text-align:center;line-height:1.5}
+.ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}.ops .op{margin:0;overflow-wrap:anywhere}
+.line{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;align-items:flex-end;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-top:14px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.tile{min-width:50px;min-height:50px;border:1px solid var(--sub);padding:4px 12px;font-size:22px;text-align:center;line-height:1.7}.tile:disabled{opacity:.25;cursor:default}
+.rs{border-top:3px solid var(--ink);margin-top:20px;padding-top:12px}.rs h3{font-size:22px}.rs.no h3{color:var(--redt)}.rs.yes h3{color:var(--link)}.rs p{margin-top:6px}
+.rs .say{border:0;padding-block:6px}.nx{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;margin-top:8px}.nx .btn{width:100%;max-width:420px;min-height:52px}
+</style>
+<div class="in pad" id="quiz"></div></main>
+
 <main id="v-words" hidden><div class="in pad">
 <h1>生詞本</h1>
+<div class="opts" id="wtab"><button class="btn" data-w="0">記不住的字</button><button class="btn" data-w="1">測驗錯題</button></div>
 <p style="margin-top:8px" id="wmsg"></p>
 <div class="opts"><button class="btn" id="wdrill">用字卡複習</button></div>
 <div id="wdrillbox"></div>
@@ -243,7 +268,7 @@ async function play(n,k,el){const t=++tok;mark(el);try{const u=await clip(n,k);i
 async function sayK(k,el){const J=await load('kana').catch(()=>null);if(!J)return;
   if(J[k]&&!await play('kana',k,el))return;
   if(J[k+'_w']){const t=tok;if(J[k])await new Promise(r=>setTimeout(r,250));if(t===tok)play('kana',k+'_w',el)}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const [n,k]=b.dataset.a.split('/');n=='kana'?sayK(k,b):play(n,k,b)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&b.dataset.a){const [n,k]=b.dataset.a.split('/');n=='kana'?sayK(k,b):play(n,k,b)}
   const s=e.target.closest('[data-star]');if(s){const k=s.dataset.star,v=!get(k);put(k,v);document.querySelectorAll(`[data-star="${k}"]`).forEach(x=>star(x,v));if(!$('v-words').hidden)words()}});
 const star=(x,v)=>{x.setAttribute('aria-pressed',v);x.textContent=v?'已加入':'記不住'};
 
@@ -323,7 +348,7 @@ function day(n){const d=D[n-1];shown=n;$('dsign').innerHTML=sign(d);
   +`<section id="s-d"><div class="head"><h2>會話</h2><span>約 10 分鐘</span></div><p>先整段聽一次，再一句一句跟讀，最後把中文藏起來再聽一次。整句目前是電腦合成的。</p>${di.length?`<div class="talk"><h3>短會話</h3>${talk(di,nt)}</div>`:''}<div class="talk"><h3>情境會話：${mix(of('C')[0][1])}</h3>${talk(d2,of('N2'))}</div></section>`
   +`<section id="s-l"><div class="head"><h2>聽寫</h2><span>約 5 分鐘</span></div><p>只聽聲音，把句子寫下來（用假名就可以），再看答案。聽三次還寫不出來就先看，然後跟著唸。</p><div id="dict"></div><div class="opts"><button class="btn" id="dnew">換五句</button></div></section>`
   +`<section id="s-q"><div class="head"><h2>練習</h2><span>約 8 分鐘</span></div><p>先自己說或寫出來，再點開對答案。</p>${of('Q').map(b=>`<details><summary>${mix(b[1])}</summary><p>${mix(b[2])}</p></details>`).join('')}</section>`
-  +`<section id="s-z"><h2>今天的重點</h2><p class="note" style="font-size:18px">${mix(Z[1])}</p></section><div id="plus"></div><div class="end"><button class="btn" id="fin"></button><a class="btn" href="${n<LAST?'#day-'+(n+1):'#home'}" style="text-decoration:none;color:inherit">${n<LAST?'下一站':'回路線圖'}</a></div>`;
+  +`<section id="s-z"><h2>今天的重點</h2><p class="note" style="font-size:18px">${mix(Z[1])}</p></section><div id="plus"></div><div class="end"><button class="btn" id="fin"></button><a class="btn" href="#quiz-day-${n}" style="text-decoration:none;color:inherit">測驗這一天</a><a class="btn" href="${n<LAST?'#day-'+(n+1):'#home'}" style="text-decoration:none;color:inherit">${n<LAST?'下一站':'回路線圖'}</a></div>`;
   const f=$('fin'),ft=()=>{const v=get('day-'+n);f.textContent=v?'已完成，按這裡取消':'今天學完了';f.className='btn'+(v?'':' main')};ft();
   f.onclick=()=>{put('day-'+n,!get('day-'+n));ft()};
   if($('rvgo'))$('rvgo').onclick=()=>cards($('rvbox'),rv.map(wcard),true);
@@ -336,7 +361,18 @@ const tg=(b,f)=>b.onclick=()=>{const v=b.getAttribute('aria-pressed')!='true';b.
 tg($('furi'),v=>document.body.classList.toggle('nofuri',!v));tg($('slow'),v=>{slow=v;au.playbackRate=v?.7:1});tg($('hide'),hz);
 
 /* 生詞本 */
-function words(){const L=Object.keys(W).filter(k=>get(k));$('wmsg').textContent=L.length?`共 ${L.length} 個。已經記住的，按「已加入」就會拿掉。`:'目前沒有字。上課時按單字旁邊的「記不住」，就會收到這裡。';$('wdrill').hidden=!L.length;$('wlist').innerHTML=L.map(wrow).join('');$('wdrill').onclick=()=>cards($('wdrillbox'),L.map(wcard),true)}
+let wt=0;
+function words(){const all=Object.keys(st).filter(k=>k.startsWith('q-')&&get(k)?.x),nw=Object.keys(W).filter(k=>get(k));
+  $('wtab').innerHTML=['記不住的字','測驗錯題'].map((t,i)=>`<button class="btn" data-w="${i}" aria-pressed="${wt==i}">${t} ${[nw,all][i].length}</button>`).join('');
+  $('wtab').onclick=e=>{const i=e.target.closest('[data-w]')?.dataset.w;if(i!=null){wt=+i;$('wdrillbox').innerHTML='';words()}};
+  const bt=$('wdrill');
+  if(wt){if(!QZ)load('quiz').then(()=>{if(!$('v-words').hidden)words()}).catch(()=>{});
+    const L=all.map(k=>k.slice(2)),ws=L.filter(k=>W[k]),ot=QZ?L.map(k=>[k,QZ.by[k]]).filter(x=>x[1]):[];
+    $('wmsg').textContent=L.length?'測驗答錯的題目會自動收在這裡。用「重做錯題」答對，就會拿掉。':'目前沒有錯題。測驗答錯的題目會自動收到這裡。';
+    bt.hidden=!L.length;bt.textContent='重做錯題';bt.onclick=()=>{location.hash='quiz-wrong'};
+    $('wlist').innerHTML=ws.map(wrow).join('')+ot.map(([k,[t,i]])=>`<div class="w"><button class="say" data-a="${t=='c'?'':t=='p'?'qp/'+i.at(-1):'qo/'+i.at(-1)}">${t=='c'?`${ja(i[2])}<span class="t">${i[3]}，${i[4]}：${ja(i[5])}</span>`:t=='p'?`${ja(i[2]+i[3]+i[4])}<span class="t">${i[5]}</span>`:`${ja(i[2].join('')+'。')}<span class="t">${i[3]}</span>`}</button></div>`).join('');return}
+  const L=nw;$('wmsg').textContent=L.length?`共 ${L.length} 個。已經記住的，按「已加入」就會拿掉。`:'目前沒有字。上課時按單字旁邊的「記不住」，就會收到這裡。';
+  bt.hidden=!L.length;bt.textContent='用字卡複習';$('wlist').innerHTML=L.map(wrow).join('');bt.onclick=()=>cards($('wdrillbox'),L.map(wcard),true)}
 
 
 /* 加強 */
@@ -407,18 +443,154 @@ function plus(n){const el=$('plus');if(!el||!X)return;const L=[];const add=(h,t)
   if([21,28,36,41].includes(n))add('listen','聽力練習');if([28,35,38,42].includes(n))add('mock','N5 模擬題：綜合 20 題');
   el.innerHTML=L.length?`<section><div class="head"><h2>還有時間的話</h2><span>約 10 分鐘</span></div><ul class="menu" style="margin-top:12px">${L.join('')}</ul></section>`:''}
 
+/* 測驗：單字由淺入深，每個字記一個熟練度 n（0～5），答錯的記在 x */
+let QZ=null,Q=null,qs={kind:'mix',scope:''};
+const KD=[['mix','綜合練習','推薦。新的字先認意思，熟了才考聽力、拼字和例句'],['mean','看日文，選意思','最簡單，先從這個開始'],['listen','聽聲音，選意思','先聽，不看字'],['pick','看中文，選日文','想得起來怎麼說'],['spell','聽聲音，拼假名','用點的，不用日文鍵盤'],['read','漢字怎麼唸','看漢字，選讀音'],['fill','例句填空','有中文翻譯，選適合的單字'],['part','助詞填空','は、が、を、に、で……'],['form','動詞和形容詞變化','て形、ない形、過去式……'],['order','排出句子','把打散的詞排回正確順序'],['kana','五十音','聽音選字，平假名和片假名互換']];
+const RK={mean:1,listen:2,pick:3,read:3,spell:4,fill:5};
+const kn=t=>t.replace(RB,'$2'),pl=t=>t.replace(RB,'$1'),hasK=t=>/[一-龯々]/.test(t);
+const zk=z=>new Set(z.replace(/（.*?）/g,'').replace(/[的了不得、，。～…\s]/g,''));
+const SY=[['ちょっと','少し'],['全部','皆','皆さん'],['一番','最も'],['大丈夫','結構'],['すぐ','すぐに'],['とても','すごく'],['道','通り','道路'],['でも','しかし'],['レストラン','食堂'],['だから','それで'],['たぶん','もしかしたら'],['いつも','よく','毎日'],['また','もう一度'],['では','じゃ'],['お願いします','ください']];
+const clash=(a,b)=>{const x=W[a],y=W[b];if(kn(x.j)==kn(y.j)||pl(x.j)==pl(y.j)||x.z==y.z)return true;const m=zk(x.z);for(const c of zk(y.z))if(m.has(c))return true;return SY.some(g=>g.includes(pl(x.j))&&g.includes(pl(y.j)))};
+const cls=j=>/ます$/.test(j)?1:/[うくぐすつぬぶむる]$/.test(kn(j))&&hasK(j)&&!/\)$/.test(j)?2:/い$/.test(j)&&hasK(j)&&!/\)$/.test(j)?3:0;
+const lv=k=>get('q-'+k)?.n||0,bad=k=>get('q-'+k)?.x;
+const doneD=()=>D.filter(d=>get('day-'+d.n)).map(d=>d.n);
+const qsel=()=>{const nx=next().n,dn=doneD();return [['',[...(dn.length?[['learned',`學過的全部（完成的 ${dn.length} 天）`]]:[]),['day-'+nx,`目前這一站：第 ${nx} 天`]]],['複習',[['words','生詞本裡的字'],['wrong','測驗錯題']]],['五十音',[['k-0','清音'],['k-1','濁音和半濁音'],['k-2','拗音'],['k-3','五十音全部']]],['單獨一天',D.filter(d=>d.n!=nx).map(d=>['day-'+d.n,`第 ${d.n} 天　${d.t}`])],...(X?[['N5 單字庫',X.bank.map((t,i)=>['b-'+i,t[0]])]]:[]),['全部',[['all','整個網站的單字和句型']]]]};
+const KR=['あ か さ た な は ま や ら わ ん','が ざ だ ば ぱ','きゃ しゃ ちゃ にゃ ひゃ みゃ りゃ ぎゃ じゃ びゃ ぴゃ'];KR.push(KR.join(' '));
+const kset=r=>r.split(' ').flatMap(x=>x[1]?['ゃ','ゅ','ょ'].map(y=>x[0]+y):[...H[H.findIndex(h=>h[0]==x)]].filter(c=>c!='　'));
+// 這個範圍有哪些題目
+function pool(sc){const P={w:[],p:[],c:[],o:[],k:[]};let ds=null;
+  if(sc=='learned')ds=doneD();const m=/^day-(\d+)$/.exec(sc);if(m)ds=[+m[1]];if(sc=='all')ds=D.map(d=>d.n);
+  const kb=/^k-(\d)$/.exec(sc),bk=/^b-(\d+)$/.exec(sc);
+  if(ds){const z=new Set(ds);P.w=Object.keys(W).filter(k=>z.has(W[k].n)||sc=='all'&&W[k].n==.5);
+    P.p=QZ.p.filter(x=>z.has(x[1]));P.c=QZ.c.filter(x=>z.has(x[1]));P.o=QZ.o.filter(x=>z.has(x[1]));
+    P.k=ds.filter(n=>n<5).flatMap(n=>D[n-1].b.filter(b=>b[0]=='K').flatMap(b=>kset(b[1])))}
+  if(kb)P.k=kset(KR[kb[1]]);
+  if(bk&&X)P.w=X.bank[bk[1]][1].map(a=>'b-'+a[0]);
+  if(sc=='words')P.w=Object.keys(W).filter(k=>get(k));
+  if(sc=='wrong'){P.w=Object.keys(W).filter(bad);['p','c','o'].forEach(t=>P[t]=QZ[t].filter(x=>bad(x[0])))}
+  return P}
+const tileOk=k=>/^[ぁ-んァ-ヺー]{2,9}$/.test(kn(W[k].j));
+const can={mean:()=>true,listen:()=>true,pick:()=>true,spell:tileOk,read:k=>!!QZ.r[k],fill:k=>!!QZ.w[k]};
+const count=(P,k)=>k=='part'?P.p.length:k=='form'?P.c.length:k=='order'?P.o.length:k=='kana'?P.k.length:k=='mix'?P.w.length+P.p.length+P.c.length+P.o.length+P.k.length:P.w.filter(can[k]).length;
+// 熟練度低的、上次錯的優先
+const prio=a=>shuf(a).sort((x,y)=>pv(x)-pv(y)),pv=x=>{const k=typeof x=='string'?x:x[0],v=get('q-'+k);return (v?.x?-2:v?.n||0)+(v?0:.5)+Math.random()*2};
+const mixK=k=>{const x=bad(k);if(x&&can[x]?.(k))return x;const n=lv(k),L=[['mean'],['listen'],['pick','read'],['spell'],['fill'],['listen','pick','spell','read','fill']][n].filter(t=>can[t](k));return L.length?shuf(L)[0]:n==3?(can.fill(k)?'fill':'pick'):'listen'};
+function pick10(P,kind,N=10){const w=(k,t)=>({t,k});
+  if(kind=='part')return prio(P.p).slice(0,N).map(x=>w(x,'part'));if(kind=='form')return prio(P.c).slice(0,N).map(x=>w(x,'form'));
+  if(kind=='order')return prio(P.o).slice(0,N).map(x=>w(x,'order'));if(kind=='kana')return shuf(P.k).slice(0,N).map(x=>w(x,'kana'));
+  if(kind!='mix')return prio(P.w.filter(can[kind])).slice(0,N).map(x=>w(x,kind));
+  // 綜合：單字為主，句型最多 4 題、假名最多 3 題
+  const g=shuf([...prio(P.p).slice(0,2).map(x=>w(x,'part')),...prio(P.c).slice(0,1).map(x=>w(x,'form')),...prio(P.o).slice(0,1).map(x=>w(x,'order')),...shuf(P.k).slice(0,P.w.length?3:N).map(x=>w(x,'kana'))]);
+  let L=[...prio(P.w).slice(0,N-Math.min(g.length,P.w.length?4:N)).map(k=>w(k,mixK(k)))];L=[...L,...g.slice(0,N-L.length)];
+  if(L.length<N){const h=new Set(L.map(x=>x.k));L.push(...prio([...P.p,...P.c,...P.o].filter(x=>!h.has(x))).slice(0,N-L.length).map(x=>w(x,QZ.p.includes(x)?'part':QZ.c.includes(x)?'form':'order')))}
+  const o=['kana','mean','listen','pick','read','spell','fill','part','form','order'];return L.sort((a,b)=>o.indexOf(a.t)-o.indexOf(b.t))}
+// 錯誤選項：同一類、意思不重疊，優先拿同範圍的字
+function other(k,P,n=3){const c=cls(W[k].j),near=shuf(P.w),d=W[k].n,far=shuf(Object.keys(W).filter(x=>d<1?W[x].f==W[k].f:W[x].n>=1&&W[x].n<=Math.max(d,2)&&Math.abs(W[x].n-d)<9)),all=shuf(Object.keys(W)),o=[];
+  for(const [L,s] of [[near,1],[far,1],[near,0],[far,0],[all,1],[all,0]])for(const x of L){if(o.length==n)return o;if(x==k||s&&cls(W[x].j)!=c||clash(k,x)||o.some(y=>clash(x,y)))continue;o.push(x)}
+  return o}
+const LIKE='さちき ぬめね れねわ るろ はほま けは にたこ いりこ つしう くへし おあ らろう すむ のめ シツソンノ クタケワ アマム ナメオ ルレ コユヨロ チテ ウワフ スヌ ホオ ラフヲ サセ ハヘ ニエ'.split(' ');
+const SAME=[['じ','ぢ'],['ず','づ'],['お','を']];
+const kclash=(a,b)=>a==b||SAME.some(s=>s.includes(a)&&s.includes(b));
+function build(q,P){const t=q.t,k=q.k,one=(good,wr)=>shuf([[good,1],...wr.map(x=>[x,0])]);
+  if(t=='kana'){const all=kset(KR[3]).filter(x=>(x.length>1)==(k.length>1)),m=files.kana&&KJ?.[k]?shuf([0,0,1,2])[0]:shuf([1,2])[0],f=m==2?String:kk,tgt=m==1?kk(k):k;
+    const lk=k.length>1?all.filter(x=>x[0]==k[0]||x[1]==k[1]):all.filter(x=>LIKE.some(g=>g.includes(tgt)&&g.includes(m==1?kk(x):x))),w=[];
+    for(const x of [...shuf(lk),...shuf(all)])if(w.length<3&&!kclash(x,k)&&!w.some(y=>kclash(x,y)))w.push(x);
+    q.m=m;q.o=one(k,w);return q}
+  if(t=='part')q.o=one(k[3],k[6]);else if(t=='form')q.o=one(kn(k[5]),k[6]);
+  else if(t=='order'){let s;do s=shuf(k[2].map((x,i)=>[x,i]));while(s.map(x=>x[0]).join('')==k[2].join(''));q.b=s}
+  else if(t=='read')q.o=one(kn(W[k].j),QZ.r[k]);
+  else if(t=='spell'){const a=kn(W[k].j).match(/[^ゃゅょャュョァィゥェォー][ゃゅょャュョァィゥェォ]?|ー/g),kt=/[ァ-ヺ]/.test(a.join('')),z=shuf(kset(kt||a.some(x=>x.length>1)?KR[0]:KR[0])).map(x=>kt?kk(x):x).filter(x=>!a.includes(x)),l=z.filter(x=>LIKE.some(g=>g.includes(x)&&a.some(y=>g.includes(y))));
+    q.a=a;q.b=shuf([...a,...[...new Set([...l,...z])].slice(0,a.length>5?2:3)].map((x,i)=>[x,i]))}
+  else{q.o=one(k,other(k,P));if(t=='fill'){const L=QZ.w[k];q.s=L[Math.random()*L.length|0]}}
+  return q}
+let KJ=null;
+const qkey=q=>typeof q.k=='string'?q.k:q.k[0];
+function qpage(p){if(!QZ||!X){$('quiz').innerHTML='<h1>測驗</h1><p style="margin-top:8px">載入中…</p>';Promise.all([load('quiz'),load('kana')]).then(([z,k])=>{if(!QZ){QZ=z;KJ=k;z.by={};['c','p','o'].forEach(t=>z[t].forEach(i=>z.by[i[0]]=[t,i]))}if(X&&!$('v-quiz').hidden&&!Q)qpage(p)}).catch(()=>{$('quiz').innerHTML='<h1>測驗</h1><p style="margin-top:8px">題目沒有載入，請檢查網路後重新整理。</p>'});return}
+  Q=null;if(p){qs.scope=p;qs.kind='mix'}qsetup()}
+function qsetup(){Q=null;const G=qsel(),ok=G.flatMap(g=>g[1].map(x=>x[0]));if(!ok.includes(qs.scope))qs.scope=ok[0];
+  const P=pool(qs.scope),n=Object.fromEntries(KD.map(k=>[k[0],count(P,k[0])]));if(!n[qs.kind])qs.kind='mix';
+  const nw=P.w.filter(k=>!get('q-'+k)).length,good=P.w.filter(k=>lv(k)>=4).length,none=!n.mix;
+  $('quiz').innerHTML=`<div class="qset"><h1>測驗</h1><p style="margin-top:8px">一次 10 題，不限時間。答錯的這一輪最後會再考一次，也會收進錯題。</p>
+  <label class="lb" for="qsc" style="margin-top:24px">考哪些內容</label><select id="qsc">${G.map(g=>g[0]?`<optgroup label="${g[0]}">${g[1].map(o=>`<option value="${o[0]}"${o[0]==qs.scope?' selected':''}>${o[1]}</option>`).join('')}</optgroup>`:g[1].map(o=>`<option value="${o[0]}"${o[0]==qs.scope?' selected':''}>${o[1]}</option>`).join('')).join('')}</select>
+  <p class="qstat">${none?(qs.scope=='words'?'生詞本目前沒有字，先換別的範圍。':qs.scope=='wrong'?'目前沒有錯題，先換別的範圍。':'這個範圍沒有題目。'):P.w.length?`${P.w.length} 個單字：熟了 ${good} 個，練習中 ${P.w.length-nw-good} 個，還沒考過 ${nw} 個。`:P.k.length?`${P.k.length} 個音。`:`${n.mix} 題。`}</p>
+  <fieldset><legend>題型</legend><div class="kd">${KD.map(k=>`<label class="${n[k[0]]?'':'off'}"><input type="radio" name="qk" value="${k[0]}"${k[0]==qs.kind?' checked':''}${n[k[0]]?'':' disabled'}><span><b>${k[1]}</b><small>${n[k[0]]?k[2]:'這個範圍沒有這種題目'}</small></span></label>`).join('')}</div></fieldset>
+  <div class="nx"><button class="btn main" id="qgo"${none?' disabled style="opacity:.4"':''}>開始</button></div></div>`;
+  $('qsc').onchange=e=>{qs.scope=e.target.value;qsetup();$('qsc').focus()};
+  $('quiz').querySelector('.kd').onchange=e=>qs.kind=e.target.value;$('qgo').onclick=begin}
+function begin(){const P=pool(qs.scope),l=pick10(P,qs.kind);if(!l.length)return qsetup();Q={P,l:l.map(q=>build(q,P)),i:0,n:l.length,ok:0,miss:[],a:null};qdraw();scrollTo(0,0)}
+const qau=q=>{const k=q.k;return q.t=='kana'?null:q.t=='part'?['qp',k.at(-1)]:q.t=='order'?['qo',k.at(-1)]:q.t=='form'?null:[W[k].f,W[k].i]};
+const splay=q=>{if(q.t=='kana')return play('kana',q.k,null);const a=qau(q);if(a)play(a[0],a[1],null)};
+const kja=t=>`<span lang="ja">${t}</span>`;
+function qdraw(){const q=Q.l[Q.i];if(!q)return qend();Q.a=null;q.sel=[];q.hint=false;const t=q.t,k=q.k,w=W[k];let ask,body='',tool='';
+  const hb=x=>`<button class="btn" id="qh">${x}</button>`,sb='<button class="btn" id="qp">再聽一次</button>';
+  const lab=x=>t=='mean'||t=='listen'?W[x].z:t=='pick'||t=='fill'?kja(kn(W[x].j)):t=='kana'?kja(q.m==1?kk(x):x):kja(x);
+  if(t=='mean'){ask='這是什麼意思？';body=`<p class="qw" id="qw">${kja(kn(w.j))}</p>`;tool='<button class="btn" id="qp">聽發音</button>'+(hasK(w.j)?hb('提示：看漢字'):'')}
+  if(t=='listen'){ask='聽聲音，選意思';body='<p class="qw" id="qw" hidden></p>';tool=sb+hb('提示：看假名')}
+  if(t=='pick'){ask='日文怎麼說？';body=`<p class="qw s">${w.z}</p>`;tool=hb('提示：刪掉兩個')}
+  if(t=='spell'){ask='聽聲音，點假名拼出來';body=`<p class="qw s">${w.z}</p>`;tool=sb+hb('提示：給下一個字')}
+  if(t=='read'){ask='這個怎麼唸？';body=`<p class="qw">${kja(pl(w.j))}</p>`;tool=hb('提示：看意思');body+='<p class="qz" id="qw" hidden></p>'}
+  if(t=='fill'){const [s,p]=q.s,S=QZ.s[s];ask='空格要放哪個字？';body=`<p class="qw s">${kja(ruby(S[0].slice(0,p))+'<span class="gap" id="gap">　</span>'+ruby(S[0].slice(p+w.j.length)))}</p><p class="qz">${S[1]}</p>`;tool=hb('提示：刪掉兩個')}
+  if(t=='part'){ask='空格要放哪個助詞？';body=`<p class="qw s">${kja(ruby(k[2])+'<span class="gap" id="gap">　</span>'+ruby(k[4]))}</p><p class="qz">${k[5]}</p>`;tool=hb('提示：刪掉兩個')}
+  if(t=='form'){ask=`改成「${mix(k[4])}」`;body=`<p class="qw">${ja(k[2])}</p><p class="qz">${k[3]}</p>`;tool=hb('提示：看規則');body+='<p class="qz" id="qw" hidden></p>'}
+  if(t=='order'){ask='照中文的意思，排出日文句子';body=`<p class="qw s">${k[3]}</p>`;tool=hb('提示：放下一個')}
+  if(t=='kana'){ask=['聽聲音，選平假名','選出一樣的片假名','選出一樣的平假名'][q.m];body=q.m?`<p class="qw">${kja(q.m==1?k:kk(k))}</p>`:'';tool=q.m?hb('提示：聽發音'):sb}
+  const re=Q.i>=Q.n;
+  $('quiz').innerHTML=`<div class="qhd"><button id="qx">結束測驗</button><span id="qProg">${re?`再試一次，剩 ${Q.l.length-Q.i} 題`:`${Q.i+1}／${Q.n}`}</span></div><div class="qbar"><i style="width:${re?100:Q.i/Q.n*100}%"></i></div><div id="bmHost"></div><div id="qBody"><p class="ask">${ask}</p>${body}<div class="qt">${tool}</div>${q.o?`<div class="${t=='mean'||t=='listen'||t=='form'?'':'ops'}">${q.o.map((x,n)=>`<button class="op" data-o="${n}">${lab(x[0])}</button>`).join('')}</div>`:`<div class="line" id="qln" aria-label="你的答案"></div><div class="tiles" id="qtl"></div>`}<div id="qr" aria-live="polite"></div></div>`;
+  $('qx').onclick=()=>{++tok;au.pause();Q.n0=Math.min(Q.i,Q.n);Q.n0?qend(true):qsetup()};
+  if($('qp'))$('qp').onclick=()=>splay(q);if($('qh'))$('qh').onclick=()=>qhint(q);
+  if(q.o)$('qBody').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(!Q.a)qans(q,q.o[b.dataset.o][1]==1,+b.dataset.o)});else tdraw(q);
+  if(t=='listen'||t=='spell'||t=='kana'&&!q.m)splay(q)}
+const tx=(q,x)=>q.t=='order'?ruby(x):x;
+function tdraw(q){$('qln').innerHTML=q.sel.map((i,n)=>`<button class="tile" lang="ja" data-r="${n}"${Q.a?' disabled style="opacity:1"':''}>${tx(q,q.b.find(b=>b[1]==i)[0])}</button>`).join('');
+  $('qtl').innerHTML=q.b.map(([x,i])=>`<button class="tile" lang="ja" data-t="${i}"${q.sel.includes(i)||Q.a?' disabled':''}>${tx(q,x)}</button>`).join('');
+  if(!Q.a){$('qln').onclick=e=>{const n=e.target.closest('[data-r]')?.dataset.r;if(n!=null&&!Q.a){q.sel.splice(n,1);tdraw(q)}};
+    $('qtl').onclick=e=>{const b=e.target.closest('[data-t]');if(b&&!Q.a&&!b.disabled){q.sel.push(+b.dataset.t);tdraw(q)}};
+    $('qr').innerHTML=`<div class="nx"><button class="btn main" id="qck"${q.sel.length?'':' disabled style="opacity:.4"'}>對答案</button></div>`;$('qck').onclick=()=>{const g=q.sel.map(i=>q.b.find(b=>b[1]==i)[0]).join('');qans(q,q.t=='order'?[q.k[2].join(''),...q.k[4]].includes(g):g==q.a.join(''))}}}
+function qhint(q){if(Q.a)return;q.hint=true;const t=q.t,b=$('qh'),w=$('qw');
+  if(t=='mean'){w.innerHTML=ja(W[q.k].j);b.hidden=true}if(t=='listen'){w.hidden=false;w.innerHTML=kja(kn(W[q.k].j));b.hidden=true}
+  if(t=='read'){w.hidden=false;w.textContent=W[q.k].z;b.hidden=true}if(t=='form'){w.hidden=false;w.innerHTML=mix(q.k[7]);b.hidden=true}
+  if(t=='kana')splay(q);
+  if(['pick','fill','part'].includes(t)){let n=2;$('qBody').querySelectorAll('[data-o]').forEach(x=>{if(n&&!q.o[x.dataset.o][1]){x.style.visibility='hidden';n--}});b.hidden=true}
+  if(!q.o){const A=t=='order'?q.k[2]:q.a,v=q.sel.map(i=>q.b.find(x=>x[1]==i)[0]);let n=0;while(n<v.length&&v[n]==A[n])n++;q.sel=q.sel.slice(0,n);if(n<A.length){const c=q.b.find(x=>x[0]==A[n]&&!q.sel.includes(x[1]));q.sel.push(c[1])}tdraw(q)}}
+/* 作答都從這裡走。之後加對戰畫面時，在這裡通知答對或答錯，畫面放在 #bmHost */
+function qans(q,ok,n){Q.a=true;const t=q.t,k=q.k,w=W[k],re=Q.i>=Q.n;
+  if(!re){if(ok)Q.ok++;else Q.miss.push(q)}
+  if(t!='kana'){const id='q-'+qkey(q),v=get(id)||{n:0},r=RK[t]||0;let m;
+    if(ok)m={n:q.hint||re?v.n:r?Math.max(v.n,Math.min(5,r)):Math.min(5,v.n+1)};else m={n:r?Math.min(v.n,r-1):Math.max(0,v.n-1)};
+    if(!ok)m.x=t;else if(v.x&&(qs.scope!='wrong'||re||q.hint))m.x=v.x;put(id,m)}
+  if(!ok&&!re)Q.l.push(build({t,k},Q.P));
+  $('qBody').querySelectorAll('[data-o]').forEach((b,i)=>{b.style.visibility='';if(q.o[i][1])b.classList.add('ok');else if(i==n)b.classList.add('bad')});
+  if($('qh'))$('qh').hidden=true;if(!q.o)tdraw(q);
+  const chosen=n!=null&&!ok?q.o[n][0]:null;let h='';
+  const wd=x=>`<button class="say" data-a="${W[x].f}/${W[x].i}">${ja(W[x].j)}<span class="t">${W[x].z}</span></button>`;
+  if(w){h=wd(k);if(chosen&&W[chosen])h+=`<p>你選的是 ${ja(W[chosen].j)}，意思是「${W[chosen].z}」。</p>`;if($('gap'))$('gap').innerHTML=ruby(w.j);
+    const s=t=='fill'?q.s:QZ.w[k]?.[0];if(s){const S=QZ.s[s[0]];h+=`<button class="say" data-a="${S[2]}/${S[3]}">${ja(S[0])}<span class="t">${S[1]}</span></button>`}}
+  if(t=='part'){$('gap').textContent=k[3];h=`<button class="say" data-a="qp/${k.at(-1)}">${ja(k[2]+k[3]+k[4])}<span class="t">${k[5]}</span></button><p>${mix(k[7])}</p>`}
+  if(t=='form')h=`<p>${ja(k[2])}　→　${ja(k[5])}</p><p>${mix(k[7])}</p>`;
+  if(t=='order')h=`<button class="say" data-a="qo/${k.at(-1)}">${ja(k[2].join('')+'。')}<span class="t">${k[3]}</span></button>`;
+  if(t=='kana')h=`<p>平假名 ${kja(k)}　片假名 ${kja(kk(k))}</p>`+(chosen?`<p>你選的是 ${kja(q.m==1?kk(chosen):chosen)}。</p>`:'')+(KJ[k]||KJ[k+'_w']?`<div class="qt"><button class="btn" data-a="kana/${k}">聽發音</button></div>`:'');
+  const last=Q.i+1>=Q.l.length;
+  $('qr').innerHTML=`<div class="rs ${ok?'yes':'no'}"><h3>${ok?'答對了':'答錯了'}</h3>${h}</div><div class="nx"><button class="btn main" id="nx">${last?'看結果':'下一題'}</button></div>`;
+  $('nx').onclick=()=>{++tok;au.pause();mark(null);Q.i++;qdraw();scrollTo(0,0)};$('nx').focus({preventScroll:true});
+  $('nx').scrollIntoView({block:'nearest'});
+  if(t=='fill'){const S=QZ.s[q.s[0]];play(S[2],S[3],null)}else if(t!='form'&&(t!='kana'||KJ[k]))splay(q)}
+function qend(stop){const n=stop?Q.n0:Q.n,ms=[...new Map(Q.miss.map(q=>[qkey(q),q])).values()];
+  const row=q=>{const k=q.k;if(q.t=='kana')return `<div class="w"><button class="say" data-a="kana/${k}">${kja(k+' '+kk(k))}</button></div>`;if(W[k])return wrow(k);const a=qau(q);return `<div class="w"><button class="say" data-a="${a?a.join('/'):''}">${q.t=='part'?`${ja(k[2]+k[3]+k[4])}<span class="t">${k[5]}</span>`:q.t=='order'?`${ja(k[2].join('')+'。')}<span class="t">${k[3]}</span>`:`${ja(k[2])}<span class="t">${k[4]}：${ja(k[5])}</span>`}</button></div>`};
+  $('quiz').innerHTML=`<h1>第一次就答對 ${Q.ok} 題</h1><p style="margin-top:8px">這輪${stop?'做了':'共'} ${n} 題。${ms.length?'下面是答錯的，點日文再聽一次。':'全部答對了。'}</p><div class="wl">${ms.map(row).join('')}</div><div class="end" style="padding-top:26px"><button class="btn main" id="qag">再來 10 題</button><button class="btn" id="qch">換題型或範圍</button></div>`;
+  Q=null;$('qag').onclick=begin;$('qch').onclick=()=>{qsetup();scrollTo(0,0)}}
+
 /* 換頁 */
 let last='';
-function route(){const h=location.hash.slice(1),m=/^day-(\d+)$/.exec(h),n=m&&Math.min(LAST,Math.max(1,+m[1])),sub=/^more-?/.test(h),v=m?'day':sub?'more':['kana','words'].includes(h)?h:'home';
+function route(){const h=location.hash.slice(1),m=/^day-(\d+)$/.exec(h),n=m&&Math.min(LAST,Math.max(1,+m[1])),sub=/^more-?/.test(h),qh=/^quiz-?/.test(h),v=m?'day':sub?'more':qh?'quiz':['kana','words'].includes(h)?h:'home';
   ++tok;au.pause();mark(null);
-  ['home','day','kana','more','words'].forEach(x=>$('v-'+x).hidden=x!=v);
+  ['home','day','kana','more','quiz','words'].forEach(x=>$('v-'+x).hidden=x!=v);
   document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.hash=='#'+(v=='day'?'home':v)));
-  if(v=='home')home();if(v=='day')day(n);if(v=='words')words();if(v=='more')more(h.slice(5));if(v=='kana')load('kana').catch(()=>{});
+  if(v=='home')home();if(v=='day')day(n);if(v=='words')words();if(v=='more')more(h.slice(5));if(v=='quiz')qpage(h.slice(5));if(v=='kana')load('kana').catch(()=>{});
   if(last!=h)scrollTo(0,0);last=h}
 // 別台裝置的進度進來時，只更新路線圖、生詞本和按鈕，不打斷正在上的課
 function refresh(){if(!$('v-home').hidden)home();if(!$('v-words').hidden&&!$('wdrillbox').innerHTML)words();if(!$('v-day').hidden){document.querySelectorAll('[data-star]').forEach(x=>star(x,!!get(x.dataset.star)));const v=get('day-'+shown);$('fin').textContent=v?'已完成，按這裡取消':'今天學完了';$('fin').className='btn'+(v?'':' main')}}
 addEventListener('hashchange',route);route();
-load('more').then(x=>{X=x;x.bank.forEach(([t,L],i)=>L.forEach(([k,j,z])=>W['b-'+k]={n:.5,f:'b'+i,j,z,i:k,h:x.hx.includes(k)}));if(!$('v-more').hidden)route();plus(shown);if(!$('v-words').hidden)words()}).catch(()=>{$('mbox').textContent='內容沒有載入，請檢查網路後重新整理。'});
+load('more').then(x=>{X=x;x.bank.forEach(([t,L],i)=>L.forEach(([k,j,z])=>W['b-'+k]={n:.5,f:'b'+i,j,z,i:k,h:x.hx.includes(k)}));if(!$('v-more').hidden||!$('v-quiz').hidden&&!Q)route();plus(shown);if(!$('v-words').hidden)words()}).catch(()=>{$('mbox').textContent='內容沒有載入，請檢查網路後重新整理。'});
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})</script>

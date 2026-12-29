@@ -169,8 +169,10 @@
 .bm-btag[hidden],.bm-dream[hidden]{display:none}
 .bm-timer.dream{outline:2px solid #9a5cf0;outline-offset:-2px}.bm-timer.dream .bm-timer-fill{background:#5b2aa0}
 .bm-banner.dream{color:#d9b8ff}
+.bm-banner.sand{color:#ffd98a}.bm-pop.sand{color:#ffd98a}
 .bm-pop.dream .n,.bm-pop.dream .l{color:#d9b8ff}
 /* 半血後身後的暗紫光暈，只動透明度，手機不會變燙 */
 .bm-fighter.night::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(120,50,220,.6),rgba(90,30,180,.28) 60%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
+.bm-fighter.sandy::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(226,170,80,.5),rgba(190,130,50,.24) 60%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
 @keyframes bm-night{from{opacity:.35}to{opacity:.95}}
-@media (prefers-reduced-motion:reduce){.bm-fighter.night::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.bm-fighter.night::before,.bm-fighter.sandy::before{animation:none}}

@@ -1937,5 +1937,246 @@
    "mix": 0.09,
    "float": 3
   }
+ },
+ "garchomp": {
+  "idle": {
+   "file": "v8_webp/garchomp_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 295,
+   "fh": 286,
+   "ox": 0,
+   "oy": 81,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    480,
+    320,
+    480,
+    320
+   ],
+   "mix": 0.035
+  },
+  "enter": {
+   "file": "v8_webp/garchomp_enter.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 286,
+   "fh": 271,
+   "ox": 0,
+   "oy": 94,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    220,
+    180,
+    260,
+    220
+   ],
+   "mix": 0.035
+  },
+  "awaken": {
+   "file": "v8_webp/garchomp_awaken.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 288,
+   "fh": 271,
+   "ox": 0,
+   "oy": 101,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    100,
+    110,
+    140,
+    150,
+    110,
+    160,
+    150,
+    140,
+    130
+   ],
+   "mix": 0.035
+  },
+  "rage": {
+   "file": "v8_webp/garchomp_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 295,
+   "fh": 286,
+   "ox": 0,
+   "oy": 81,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    480,
+    320,
+    480,
+    320
+   ],
+   "mix": 0.035
+  },
+  "hurt": {
+   "file": "v8_webp/garchomp_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 291,
+   "fh": 289,
+   "ox": 4,
+   "oy": 77,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83
+   ],
+   "mix": 0.035
+  },
+  "hurt_big": {
+   "file": "v8_webp/garchomp_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 291,
+   "fh": 289,
+   "ox": 4,
+   "oy": 77,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83
+   ],
+   "mix": 0.035
+  },
+  "ko": {
+   "file": "v8_webp/garchomp_ko.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 293,
+   "fh": 267,
+   "ox": 0,
+   "oy": 99,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "claw": {
+   "file": "v8_webp/garchomp_claw.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 282,
+   "fh": 280,
+   "ox": 0,
+   "oy": 86,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    130,
+    110,
+    110,
+    90,
+    70,
+    140,
+    200,
+    220,
+    230
+   ],
+   "mix": 0.035
+  },
+  "meteor": {
+   "file": "v8_webp/garchomp_meteor.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 288,
+   "fh": 320,
+   "ox": 0,
+   "oy": 46,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    120,
+    130,
+    150,
+    160,
+    90,
+    130,
+    200,
+    220,
+    230
+   ],
+   "mix": 0.035
+  },
+  "meteor_orb": {
+   "file": "v8_webp/garchomp_meteor_orb.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "fw": 136,
+   "fh": 93,
+   "ox": 127,
+   "oy": 147,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83
+   ],
+   "at": [
+    195,
+    194
+   ]
+  },
+  "meteor_boom": {
+   "file": "v8_webp/garchomp_meteor_boom.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 324,
+   "fh": 287,
+   "ox": 32,
+   "oy": 78,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83
+   ],
+   "front": 0.35
+  }
  }
 }

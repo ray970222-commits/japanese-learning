@@ -185,12 +185,13 @@
       const p = h.t / h.last, on = Math.min(1, p * 8) * Math.min(1, (1 - p) * 3), S = 384;
       const [glow, hot, char] = { fire: ['255,96,10', '255,214,110', '46,10,4'], blue: ['20,110,255', '170,232,255', '4,12,52'], bolt: ['255,206,40', '255,255,230', '40,34,70'], shadow: ['176,60,255', '240,190,255', '20,6,44'] }[h.kind];
       const flick = h.kind === 'bolt' ? (Math.sin(h.t * 62) > 0 ? 1 : 0.35) : 0.72 + 0.28 * Math.sin(h.t * 31) * Math.sin(h.t * 17 + 1);
+      const box = SKIN[this.charId]?.girth ? [-this.px, -this.py, this.cv.width, this.cv.height] : [0, 0, S, S]; // 身體特別寬的，整張畫布都上色，才不會有切邊
       ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.translate(this.px, this.py);
-      ctx.fillStyle = `rgba(${char},${(0.42 * on).toFixed(3)})`; ctx.fillRect(0, 0, S, S);
+      ctx.fillStyle = `rgba(${char},${(0.42 * on).toFixed(3)})`; ctx.fillRect(...box);
       // 火光從下往上、一塊一塊晃動
       const g = ctx.createLinearGradient(0, S, 0, S * 0.2);
       g.addColorStop(0, `rgba(${hot},${(0.42 * on * flick).toFixed(3)})`); g.addColorStop(0.35, `rgba(${glow},${(0.2 * on * flick).toFixed(3)})`); g.addColorStop(1, `rgba(${glow},${(0.03 * on).toFixed(3)})`);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+      ctx.fillStyle = g; ctx.fillRect(...box);
       for (let i = 0; i < 5; i++) {
         const x = S * (0.3 + 0.1 * i + 0.07 * Math.sin(h.t * 9 + i * 2)), y = S * (0.95 - ((h.t * 1.5 + i * 0.23) % 1) * 0.75), q = ctx.createRadialGradient(x, y, 0, x, y, 52);
         q.addColorStop(0, `rgba(${hot},${(0.3 * on).toFixed(3)})`); q.addColorStop(1, `rgba(${glow},0)`); ctx.fillStyle = q; ctx.fillRect(x - 52, y - 52, 104, 104);
@@ -1023,9 +1024,9 @@ ${PLAYERS.map((c) => `
 
         this._banner(`${isFinisher ? '⚡ ' : ''}${W.use(f.short || f.name, mv.name, tier === 'crit' && !isFinisher)}`, isFinisher ? f.finBar || 'fin' : '');
         if (isFinisher) arena.classList.add('finisher-p');
-        if (mv.dash) this._dash(lf, rf, mv.dash, mv.len, mv.reach || 0.5);
+        if (mv.dash) this._dash(lf, rf, mv.dash, mv.len, (mv.reach || 0.5) + (this.foe.girth || 0)); // girth：身體特別寬的對手，衝到牠臉前就停
         if (mv.tall) this._makeRoom(lf, arena, mv.tall);
-        if (mv.lunge) { lf.classList.remove('lunge'); void lf.offsetWidth; lf.classList.add('lunge'); this._later(() => lf.classList.remove('lunge'), 680); }
+        if (mv.lunge) { if (this.first?.girth) lf.style.setProperty('--near', String(1 - (this.foe.girth || 0))); lf.classList.remove('lunge'); void lf.offsetWidth; lf.classList.add('lunge'); this._later(() => lf.classList.remove('lunge'), 680); }
         this.stageBg?.setCameraFocus(isFinisher ? -0.75 : -0.5, 0.08);
         if (!mv.cast) this.vfx?.triggerSkill(mv.vfx, lf, rf, isFinisher ? 1750 : 1450);
         const T = (isFinisher ? 1750 : 1450) / 1000, kind = f.burn || 'bolt';

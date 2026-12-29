@@ -3074,5 +3074,254 @@
    ],
    "front": 0.35
   }
+ },
+ "wailord": {
+  "idle": {
+   "file": "v8_webp/wailord_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 549,
+   "fh": 326,
+   "ox": -68,
+   "oy": 55,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    440,
+    340,
+    440,
+    340
+   ],
+   "mix": 0.035
+  },
+  "enter": {
+   "file": "v8_webp/wailord_enter.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 567,
+   "fh": 557,
+   "ox": -82,
+   "oy": -180,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    120,
+    120,
+    120,
+    110,
+    110,
+    90,
+    150,
+    140,
+    140
+   ],
+   "mix": 0.035
+  },
+  "awaken": {
+   "file": "v8_webp/wailord_awaken.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 554,
+   "fh": 545,
+   "ox": -72,
+   "oy": -162,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "rage": {
+   "file": "v8_webp/wailord_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 549,
+   "fh": 326,
+   "ox": -68,
+   "oy": 55,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    440,
+    340,
+    440,
+    340
+   ],
+   "mix": 0.035
+  },
+  "hurt": {
+   "file": "v8_webp/wailord_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 584,
+   "fh": 422,
+   "ox": -90,
+   "oy": -41,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91
+   ],
+   "mix": 0.035
+  },
+  "hurt_big": {
+   "file": "v8_webp/wailord_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 584,
+   "fh": 422,
+   "ox": -90,
+   "oy": -41,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91
+   ],
+   "mix": 0.035
+  },
+  "ko": {
+   "file": "v8_webp/wailord_ko.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 563,
+   "fh": 377,
+   "ox": -80,
+   "oy": 5,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "slam": {
+   "file": "v8_webp/wailord_slam.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 587,
+   "fh": 490,
+   "ox": -105,
+   "oy": -108,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "mix": 0.035
+  },
+  "spout": {
+   "file": "v8_webp/wailord_spout.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 576,
+   "fh": 533,
+   "ox": -91,
+   "oy": -151,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "spout_orb": {
+   "file": "v8_webp/wailord_spout_orb.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 279,
+   "fh": 183,
+   "ox": -38,
+   "oy": 18,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83
+   ],
+   "at": [
+    102,
+    110
+   ]
+  },
+  "spout_boom": {
+   "file": "v8_webp/wailord_spout_boom.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 571,
+   "fh": 444,
+   "ox": -94,
+   "oy": -3,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83
+   ],
+   "front": 0.35
+  }
  }
 }

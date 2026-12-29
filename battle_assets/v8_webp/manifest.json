@@ -66,24 +66,26 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 321,
-   "fh": 289,
-   "ox": 20,
-   "oy": 72,
+   "fw": 298,
+   "fh": 242,
+   "ox": 32,
+   "oy": 124,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/pikachu_ko.webp",
    "frames": 35,
    "cols": 6,
    "rows": 6,
-   "fw": 350,
-   "fh": 236,
-   "ox": 33,
+   "fw": 346,
+   "fh": 235,
+   "ox": 34,
    "oy": 121,
    "cell": 384,
-   "fps": 24
+   "fps": 24,
+   "tween": 1
   }
  },
  "charizard": {
@@ -165,24 +167,26 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 346,
-   "fh": 309,
-   "ox": 15,
-   "oy": 61,
+   "fw": 325,
+   "fh": 265,
+   "ox": 41,
+   "oy": 114,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/charizard_ko.webp",
    "frames": 35,
    "cols": 6,
    "rows": 6,
-   "fw": 332,
-   "fh": 267,
-   "ox": 52,
-   "oy": 109,
+   "fw": 333,
+   "fh": 265,
+   "ox": 55,
+   "oy": 110,
    "cell": 384,
-   "fps": 24
+   "fps": 24,
+   "tween": 1
   }
  },
  "megax": {
@@ -252,12 +256,13 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 341,
-   "fh": 337,
-   "ox": 16,
-   "oy": 35,
+   "fw": 359,
+   "fh": 284,
+   "ox": 15,
+   "oy": 96,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/megax_ko.webp",
@@ -315,12 +320,13 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 327,
-   "fh": 346,
-   "ox": 45,
-   "oy": 30,
+   "fw": 272,
+   "fh": 295,
+   "ox": 110,
+   "oy": 77,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/mewtwo_ko.webp",
@@ -329,10 +335,11 @@
    "rows": 6,
    "fw": 350,
    "fh": 305,
-   "ox": 4,
-   "oy": 77,
+   "ox": 3,
+   "oy": 78,
    "cell": 384,
-   "fps": 24
+   "fps": 24,
+   "tween": 1
   },
   "barrier": {
    "file": "v8_webp/mewtwo_barrier.webp",

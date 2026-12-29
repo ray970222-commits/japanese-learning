@@ -1937,5 +1937,447 @@
    "mix": 0.09,
    "float": 3
   }
+ },
+ "greninja": {
+  "idle": {
+   "file": "v8_webp/greninja_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 274,
+   "fh": 270,
+   "ox": 136,
+   "oy": 94,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    125,
+    125,
+    125,
+    125
+   ],
+   "mix": 0.035
+  },
+  "hurt": {
+   "file": "v8_webp/greninja_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 413,
+   "fh": 391,
+   "ox": 63,
+   "oy": -25,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83
+   ],
+   "mix": 0.035
+  },
+  "ko": {
+   "file": "v8_webp/greninja_ko.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 437,
+   "fh": 374,
+   "ox": 55,
+   "oy": 3,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "light": {
+   "file": "v8_webp/greninja_light.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 454,
+   "fh": 382,
+   "ox": 42,
+   "oy": -17,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "mix": 0.035
+  },
+  "med": {
+   "file": "v8_webp/greninja_med.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 439,
+   "fh": 365,
+   "ox": 57,
+   "oy": 0,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91
+   ],
+   "mix": 0.035
+  },
+  "crit": {
+   "file": "v8_webp/greninja_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 423,
+   "fh": 381,
+   "ox": 64,
+   "oy": -16,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77
+   ],
+   "mix": 0.035
+  },
+  "fin": {
+   "file": "v8_webp/greninja_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 423,
+   "fh": 381,
+   "ox": 64,
+   "oy": -16,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77
+   ],
+   "mix": 0.035
+  },
+  "evolve": {
+   "file": "v8_webp/greninja_evolve.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 414,
+   "fh": 457,
+   "ox": 65,
+   "oy": -80,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "pulse_orb": {
+   "file": "v8_webp/greninja_pulse_orb.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 181,
+   "fh": 158,
+   "ox": 198,
+   "oy": 158,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83
+   ],
+   "at": [
+    289,
+    237
+   ]
+  },
+  "shot": {
+   "file": "v8_webp/greninja_shot.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 177,
+   "fh": 179,
+   "ox": 212,
+   "oy": 147,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    56,
+    56,
+    56,
+    56
+   ],
+   "at": [
+    301,
+    237
+   ]
+  }
+ },
+ "ashgreninja": {
+  "idle": {
+   "file": "v8_webp/ashgreninja_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 283,
+   "fh": 293,
+   "ox": 135,
+   "oy": 71,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "hurt": {
+   "file": "v8_webp/ashgreninja_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 414,
+   "fh": 399,
+   "ox": 62,
+   "oy": -31,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83
+   ],
+   "mix": 0.035
+  },
+  "ko": {
+   "file": "v8_webp/ashgreninja_ko.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 442,
+   "fh": 399,
+   "ox": 54,
+   "oy": -22,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "light": {
+   "file": "v8_webp/ashgreninja_light.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 462,
+   "fh": 391,
+   "ox": 34,
+   "oy": -26,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "mix": 0.035
+  },
+  "med": {
+   "file": "v8_webp/ashgreninja_med.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 418,
+   "fh": 387,
+   "ox": 78,
+   "oy": -22,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91,
+    91
+   ],
+   "mix": 0.035
+  },
+  "crit": {
+   "file": "v8_webp/ashgreninja_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 453,
+   "fh": 411,
+   "ox": 43,
+   "oy": -46,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77
+   ],
+   "mix": 0.035
+  },
+  "fin": {
+   "file": "v8_webp/ashgreninja_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 453,
+   "fh": 411,
+   "ox": 43,
+   "oy": -46,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77,
+    77
+   ],
+   "mix": 0.035
+  },
+  "pulse_orb": {
+   "file": "v8_webp/ashgreninja_pulse_orb.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 253,
+   "fh": 220,
+   "ox": 158,
+   "oy": 128,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83
+   ],
+   "at": [
+    285,
+    238
+   ]
+  },
+  "shot": {
+   "file": "v8_webp/ashgreninja_shot.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 267,
+   "fh": 270,
+   "ox": 167,
+   "oy": 102,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    56,
+    56,
+    56,
+    56
+   ],
+   "at": [
+    301,
+    237
+   ]
+  }
  }
 }

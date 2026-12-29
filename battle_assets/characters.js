@@ -140,7 +140,7 @@ BattleCharacters.add({
   evade: { odds: 0.25, text: { tag: '被沙隱閃避！', line: '烈咬陸鯊藏進沙塵！連對照樣累計！', slow: '🌪 可能被沙隱閃避！' } },
   style: 'frames', big: 'meteor',
   moves: {
-    claw: { name: '龍爪', sheet: 'claw', odds: [3, 2], hit: 4, stop: 0.055, dash: [100, 480, 650, 1250], reach: 0.75 },
+    claw: { name: '龍爪', sheet: 'claw', odds: [3, 2], hit: 6, stop: 0.055, dash: [90, 300, 1050, 1250], reach: 0.75 },
     // jolt：還沒進化時被打中，下一次答對不算連對
     meteor: { name: '流星群', sheet: 'meteor', odds: [1, 3], hit: 4, shot: ['meteor_orb', 4, 5], boom: 'meteor_boom', stop: 0.07,
       jolt: { line: '流星群震盪！下一題答對不算連對！', screen: '震盪：下一題不算連對', wake: '連對 +0', wakeSub: '流星群震盪！' } },

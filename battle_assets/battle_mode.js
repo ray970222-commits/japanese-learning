@@ -312,6 +312,49 @@
     mega() { [330, 440, 554, 659, 880].forEach((f, i) => tone('triangle', f, f * 1.04, 0.24, 0.1, i * 0.1)); },
   };
 
+  // 左上角進化石裡的能量：外圈沿著環慢慢流，球裡的液體輕輕起伏。跟著角色的畫面更新一起畫，每秒最多 30 次
+  // 座標是 mega_gem.webp 一格 192×192 裡的位置；arc＝這一階段外圈亮到幾度；surf＝液面 [x, y]
+  const GEM = { cx: 95.5, ring: [51.5, 64.5], ball: 43.5, turn: 11, stages: {
+    1: { arc: 116, wave: 4, surf: [[52, 112], [61, 117], [97, 125], [119, 101], [140, 78]] },
+    2: { arc: 236, wave: 4, surf: [[52, 99], [77, 107], [101, 109], [125, 95], [140, 78]] },
+    3: { arc: 360, glow: 0.4 },
+  } };
+  class GemFlow {
+    constructor(el) {
+      this.el = el; this.t = 0; this.wait = 0; this.n = 0; this.fade = 0;
+      if (!el || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 192; el.appendChild(cv);
+      this.ctx = cv.getContext('2d'); this.img = new Image(); this.img.src = ASSET_BASE + 'v8_webp/mega_gem.webp';
+    }
+    step(dt) {
+      this.t += dt; this.wait += dt;
+      if (!this.ctx || !this.img.complete || !this.img.naturalWidth || this.wait < 0.028) return;
+      const c = this.ctx, n = +this.el.dataset.n || 0, S = GEM.stages[n], { cx, ring, ball } = GEM, R = Math.PI / 180;
+      if (n !== this.n) { this.n = n; this.fade = 0; c.clearRect(0, 0, 192, 192); }
+      this.fade = Math.min(1, this.fade + this.wait * 3); this.wait = 0;
+      if (!S) return;
+      c.clearRect(0, 0, 192, 192);
+      const spin = (deg, k = 1) => { c.translate(cx, cx); c.rotate(deg * R); c.scale(k, k); c.drawImage(this.img, 576, 0, 192, 192, -cx, -cx, 192, 192); };
+      // 外圈：把集滿那張圖的彩色能量慢慢轉，只露出已經亮的那一段
+      c.save(); c.globalAlpha = this.fade; c.beginPath();
+      if (S.arc < 360) { c.arc(cx, cx, ring[1], -87 * R, (S.arc - 90) * R); c.arc(cx, cx, ring[0], (S.arc - 90) * R, -87 * R, true); } else { c.arc(cx, cx, ring[1], 0, 7); c.moveTo(cx + ring[0], cx); c.arc(cx, cx, ring[0], 0, 7, true); }
+      c.clip(); spin(this.t * 360 / GEM.turn); c.restore();
+      c.save(); c.globalAlpha = this.fade; c.beginPath(); c.arc(cx, cx, ball, 0, 7); c.clip();
+      if (S.surf) { // 球：一直條一直條畫，液面上下推、上下兩端不動，所以不會斷開
+        const top = 56, end = 140; let k = 0;
+        for (let x = 52; x < 140; x += 4) {
+          while (k < S.surf.length - 2 && x > S.surf[k + 1][0]) k++;
+          const [ax, ay] = S.surf[k], [bx, by] = S.surf[k + 1], y = Math.round(ay + (by - ay) * Math.min(1, Math.max(0, (x - ax) / (bx - ax))));
+          const to = y + S.wave * (0.65 * Math.sin(x * 0.075 - this.t * 2.4) + 0.35 * Math.sin(x * 0.13 + this.t * 1.7));
+          c.drawImage(this.img, n * 192 + x, top, 4, y - top, x, top, 4, to - top); c.drawImage(this.img, n * 192 + x, y, 4, end - y, x, to, 4, end - to);
+        }
+      } else { // 集滿：球裡加一圈反方向的流光
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = this.fade * S.glow; c.beginPath(); c.arc(cx, cx, ball, 0, 7); c.moveTo(cx + 34, cx); c.arc(cx, cx, 34, 0, 7, true); c.clip();
+        spin(-this.t * 360 / 14, ball / ring[1]);
+      }
+      c.restore();
+    }
+  }
   class BattleQuizController {
     constructor() {
       this.prefs = { enabled: true, fighter: (PLAYERS.find((c) => c.default) || PLAYERS[0]).id, scene: 'auto' };
@@ -462,6 +505,7 @@ ${PLAYERS.map((c) => `
         const arena = document.getElementById('bmArena');
         this.pSprite = new SpritePlayer(document.getElementById('bmPCanvas'), this.state.fighter);
         this.mSprite = new SpritePlayer(document.getElementById('bmMCanvas'), this.state.stage === 2 ? this.final.char : OPENER.char);
+        this.gemFlow = new GemFlow(document.getElementById('bmMegaGauge'));
         if (this.state.stage === 2 && this.final.canvas) this.mSprite.widen(this.final.canvas);
         if (this.state.rage) this.mSprite.rest = 'rage';
         this._syncShield();
@@ -547,6 +591,7 @@ ${PLAYERS.map((c) => `
         this.lastTs = now;
         this.pSprite?.step(dt);
         this.mSprite?.step(dt);
+        this.gemFlow?.step(dt);
       };
       this.rafId = requestAnimationFrame(loop);
     }

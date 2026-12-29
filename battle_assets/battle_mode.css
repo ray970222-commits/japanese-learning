@@ -96,6 +96,7 @@
 .bm-gem i:nth-child(2){background-position:33.3333% 0}.bm-gem i:nth-child(3){background-position:66.6667% 0}.bm-gem i:nth-child(4){background-position:100% 0}
 .bm-gem i:first-child,.bm-gem[data-n="1"] i:nth-child(2),.bm-gem[data-n="2"] i:nth-child(3),.bm-gem[data-n="3"] i:nth-child(4){opacity:1}
 .bm-gem::before{content:"";position:absolute;inset:-6%;border-radius:50%;opacity:0;background:conic-gradient(#5ff,#7f8,#fe5,#f95,#f6c,#a7f,#5ff);-webkit-mask:radial-gradient(closest-side,transparent 52%,#000 72%,transparent);mask:radial-gradient(closest-side,transparent 52%,#000 72%,transparent)}
+.bm-gem canvas{position:absolute;inset:0;width:100%;height:100%}
 .bm-gem.bump{animation:bm-gem .25s ease-out}
 .bm-gem.full{animation:bm-gem-full .6s cubic-bezier(.2,.9,.3,1)}.bm-gem.full::before{animation:bm-gem-ring .7s ease-out}
 .bm-gem.dim{animation:bm-gem-dim .45s ease-out}

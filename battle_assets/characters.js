@@ -179,9 +179,9 @@ BattleCharacters.add({
       evolved: true, power: 1,
       name: '小智版甲賀忍蛙', short: '小智版忍蛙', sub: '羈絆進化', icon: '🌊', burn: 'blue',
       // 水分身：變身後第一次答對時召喚，整場一次。在場時跟本體各打 1 倍；答錯時替本體擋下，然後碎掉
-      // hits／shot／breakAt 是第幾格（從 0 算），stop 是打中時停幾秒，delay 是比本體晚幾毫秒出招
+      // hits／shot／breakAt 是第幾格（從 0 算，補過中間格，順序看 asset-pipeline/poses/waterclone.json），stop 是打中時停幾秒，delay 是比本體晚幾毫秒出招
       clone: {
-        char: 'waterclone', delay: 120, hits: { light: [4], med: [4], crit: [3, 5] }, stop: { light: 0.06, med: 0.06, crit: 0.07 }, shot: { med: 4 }, breakAt: 1,
+        char: 'waterclone', delay: 120, hits: { light: [11], med: [11], crit: [10, 15] }, stop: { light: 0.06, med: 0.06, crit: 0.07 }, shot: { med: 11 }, breakAt: 0,
         name: '水分身', icon: '💧', line: '水分身！一起出招，還能擋下 1 次攻擊！', guard: '水分身擋下！', guardLine: '水分身替本體擋下攻擊！',
         ready: '水分身：下次攻擊時召喚', on: '水分身：在場', off: '水分身：已消失',
       },

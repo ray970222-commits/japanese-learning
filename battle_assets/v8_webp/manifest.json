@@ -2379,5 +2379,159 @@
     237
    ]
   }
+ },
+ "waterclone": {
+  "idle": {
+   "file": "v8_webp/waterclone_idle.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "fw": 299,
+   "fh": 292,
+   "ox": 113,
+   "oy": 72,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    170
+   ],
+   "mix": 0.035
+  },
+  "summon": {
+   "file": "v8_webp/waterclone_summon.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 347,
+   "fh": 327,
+   "ox": 95,
+   "oy": 56,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85
+   ],
+   "mix": 0.035
+  },
+  "light": {
+   "file": "v8_webp/waterclone_light.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 380,
+   "fh": 296,
+   "ox": 109,
+   "oy": 68,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85
+   ],
+   "mix": 0.035
+  },
+  "med": {
+   "file": "v8_webp/waterclone_med.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 398,
+   "fh": 329,
+   "ox": 95,
+   "oy": 36,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80
+   ],
+   "mix": 0.035
+  },
+  "crit": {
+   "file": "v8_webp/waterclone_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 358,
+   "fh": 296,
+   "ox": 102,
+   "oy": 68,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80
+   ],
+   "mix": 0.035
+  },
+  "shatter": {
+   "file": "v8_webp/waterclone_shatter.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 348,
+   "fh": 314,
+   "ox": 101,
+   "oy": 50,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85
+   ],
+   "mix": 0.035
+  },
+  "guard": {
+   "file": "v8_webp/waterclone_guard.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "fw": 263,
+   "fh": 284,
+   "ox": 114,
+   "oy": 80,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    170
+   ],
+   "mix": 0.035
+  }
  }
 }

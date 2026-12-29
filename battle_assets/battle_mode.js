@@ -31,6 +31,24 @@
       finisher: { name: '巨影裂爪', sheet: 'finisher', hits: [], dash: [620, 1190, 1720, 2250], len: 2300, reach: 0.36 },
     },
   };
+  // 第二位最終 BOSS：達克萊伊。跟謎擬Q 每場隨機一隻，要調整只改這裡
+  const DARKRAI = {
+    name: '達克萊伊', char: 'darkrai', hp: 200, heal: 30, wide: true, canvas: [624, 424, 200, 40], // 畫布寬、高、左邊和上面多留的空間
+    hit: { wrong: 22, timeout: 28 }, power: 1.5,       // 答錯、時間到扣多少；半血後的倍率（33／42）
+    dream: { slow: 0.8, slowRage: 0.75, bite: 0.05 },  // 噩夢：下一題剩幾成時間（半血後）、連錯追加扣最大血量的比例
+    tag: ['暗黑夢魘', '噩夢領域・強化'],
+    awaken: '達克萊伊展開了『噩夢領域』！攻擊大幅強化！', burst: 4, // 覺醒動畫第幾格爆發
+    // 各招出現的比重：[前半段, 半血後]。hit＝第幾格打中；shot＝[圖, 第幾格射出, 第幾格飛到]
+    moves: {
+      void: { name: '暗黑洞', sheet: 'void', odds: [1, 3], hit: 11, shot: ['orb', 8, 9], boom: 'boom', stop: 0.07 },
+      pulse: { name: '惡之波動', sheet: 'pulse', odds: [3, 2], hit: 4, stop: 0.055, dash: [40, 270, 560, 780], reach: 0.99 },
+      sneak: { name: '影子偷襲', sheet: 'sneak', odds: [3, 2], hit: 4, stop: 0.055, dash: [100, 330, 580, 800], reach: 0.5 },
+    },
+  };
+  const BOSSES = { mimikyu: FINAL, darkrai: DARKRAI };
+  Object.assign(FINAL, { char: 'finalboss', veil: true, hit: { wrong: 22, timeout: 28 }, power: 1.5, awaken: '謎擬Q生氣了！攻擊力上升！' });
+  // 測試用：網址加 ?boss=darkrai 或 ?boss=mimikyu 可以指定，平常各 50%
+  const pickBoss = () => { const b = new URLSearchParams(location.search).get('boss'); return BOSSES[b] ? b : Math.random() < 0.5 ? 'mimikyu' : 'darkrai'; };
   // 超夢的念力屏障：整場一次，要調整只改這裡
   const BARRIER = { at: 0.5, hits: 2, weak: 0.5, backlash: 10 }; // 剩幾成血開盾、中慢速要打幾下、中慢速傷害倍率、快速破盾的額外傷害
   const GUARD_POSE = { intact: 'guard', cracked: 'crack' };
@@ -147,13 +165,13 @@
     return entry;
   }
 
-  function preloadFighter(charId) {
+  function preloadFighter(charId, boss) {
     if (!MANIFEST) return;
     // 分批載入：先抓開打就會用到的，終結技、倒地、進化等前一批好了再抓
-    const chars = [charId, 'mewtwo', MEGA[charId].to, 'finalboss'];
+    const chars = [charId, 'mewtwo', MEGA[charId].to, boss];
     // 換角色時放掉上一隻的圖，手機記憶體才不會一直累積
     for (const k of Object.keys(SHEET_CACHE)) if (!chars.some((c) => k.startsWith(c + '_'))) delete SHEET_CACHE[k];
-    const late = (c, m) => c === MEGA[charId].to || c === 'finalboss' || m === 'finisher' || m === 'ko' || m === 'mega_evolve';
+    const late = (c, m) => c === MEGA[charId].to || c === boss || m === 'finisher' || m === 'ko' || m === 'mega_evolve';
     const all = chars.flatMap((c) => Object.keys(MANIFEST[c] || {}).map((m) => [c, m]));
     const wait = all.filter(([c, m]) => !late(c, m)).sort((a, b) => (b[1] === 'idle') - (a[1] === 'idle')).map(([c, m]) => {
       const e = loadSheet(c, m);
@@ -170,11 +188,12 @@
     forest: ['255,244,190', 0.65, -1, '10,34,30'],
     canal: ['255,250,226', 0.65, 1, '14,40,66'],
   };
-  const offA = document.createElement('canvas'), offB = document.createElement('canvas');
-  offA.width = offB.width = 532; offA.height = offB.height = 496;
+  const OFF = {};
+  const offs = (w, h) => OFF[w + 'x' + h] ||= [0, 1].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; });
   // 依角色輪廓打光：迎光面加亮邊、背光面和下半身加暗，看起來比較有厚度
   function shade(cv, ctx, arenaId) {
     const [rim, power, dir, dark] = LIGHT[arenaId] || LIGHT.stadium;
+    const [offA, offB] = offs(cv.width, cv.height);
     const a = offA.getContext('2d'), b = offB.getContext('2d'), W = cv.width, S = cv.height;
     a.globalCompositeOperation = 'copy'; a.drawImage(cv, 0, 0);
     const edge = (dx, dy, color, alpha, op) => {
@@ -213,6 +232,12 @@
       this.holdLast = false;
       this.onDone = null;
       this.px = canvasEl.width > 384 ? 36 : 0; this.py = canvasEl.width > 384 ? 100 : 0; // 大畫布左邊、上面多留的空間
+      this.buffers();
+    }
+    // 換成寬畫布（光束要能伸到玩家面前）
+    widen([w, h, px, py]) { this.cv.width = w; this.cv.height = h; this.px = px; this.py = py; this.cv.classList.add('wide'); this.shownId = null; this.buffers(); }
+    buffers() {
+      const canvasEl = this.cv;
       [this.prev, this.last, this.tmp] = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = canvasEl.width; c.height = canvasEl.height; return c; });
       this.mix = 0; this.mixT = 0.16;
       this.rest = 'idle'; // 沒出招時的姿勢
@@ -225,7 +250,7 @@
       const o = this.over, m = o?.e?.meta; if (!m || !o.e.ready) return;
       o.f += dt * 1000 / m.dur[Math.min(m.frames - 1, Math.floor(o.f))];
       const k = Math.floor(o.f); if (k >= m.frames) { this.over = null; return; }
-      const put = () => ctx.drawImage(o.e.img, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, m.ox, m.oy, m.fw, m.fh);
+      const put = () => ctx.drawImage(o.e.img, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, m.ox + this.px, m.oy + this.py, m.fw, m.fh);
       if (!m.front) { ctx.globalAlpha = 0.78; put(); ctx.globalAlpha = 1; return; } // 留一點透明，看得到被打的角色
       // front：爆炸畫在角色後面，前面只留淡淡一層，被打的角色一直看得到
       ctx.save(); ctx.globalCompositeOperation = 'destination-over'; put(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = m.front; put(); ctx.restore();
@@ -308,7 +333,7 @@
           k = m.swell ? (w.p < 0.5 || !j || j === N ? j : 2 * N - j) : y >= 0 || !j ? j : w.p < 0.75 || j === N ? N + j : 3 * N - j;
         }
         const foot = m.oy + m.fh - 3 + this.py, mid = 192 + this.px, q = B ? 0.4 : 1;
-        ctx.save(); ctx.translate(mid, foot); ctx.scale(1 - y * 0.004 * q, 1 + y * 0.011 * q); ctx.translate(-mid, -foot);
+        ctx.save(); ctx.translate(mid, foot - (m.float || 0) * (1 + y) / 2); ctx.scale(1 - y * 0.004 * q, 1 + y * 0.011 * q); ctx.translate(-mid, -foot);
         draw(k); ctx.restore();
       } else draw(idx);
       // 光罩算在這一格裡一起融接，換動作時盾才不會閃斷
@@ -388,7 +413,7 @@
     }
 
     // 各網站可以用 battleQuiz.limits 設定每種題型的秒數
-    timeLimitFor(kind) { return this.limits?.[kind] || (kind === 'mean' ? 10 : 30); }
+    timeLimitFor(kind) { return Math.round((this.limits?.[kind] || (kind === 'mean' ? 10 : 30)) * (this.state?.dream || 1) * 10) / 10; } // 噩夢會讓時間變短
 
     renderSetupMarkup() {
       return `
@@ -482,13 +507,13 @@
       this.state = {
         fighter: this.prefs.fighter,
         pHp: P_MAX, mHp: M_MAX, mMax: M_MAX, combo: 0,
-        stage: 1, veil: false, rage: false, lastBoss: '',
+        stage: 1, veil: false, rage: false, lastBoss: '', boss: pickBoss(), dream: 0, fury: false,
         megaDone: false, megaPending: false,
         guard: TRAIT.guards,
         barrier: null, barrierHits: 0, barrierUsed: false, // 念力屏障：null／intact／cracked
         kind, lastMove: '',
       };
-      ensureManifest().then(() => preloadFighter(this.prefs.fighter));
+      ensureManifest().then(() => this.state && preloadFighter(this.prefs.fighter, this.final.char));
     }
 
     resolveArenaId() { return this.scene || 'stadium'; }
@@ -514,19 +539,22 @@
             <div class="bm-dark" id="bmDark"></div>
             <div class="bm-trait" id="bmTrait" hidden></div>
             <div class="bm-ward" id="bmWard" hidden></div>
+            <div class="bm-btag" id="bmBTag" hidden></div>
+            <div class="bm-dream" id="bmDream" hidden></div>
             <div id="bmComboSlot"></div>
             <div class="bm-fighter left" id="bmLeftF"><div class="bm-shadow"></div><canvas id="bmPCanvas"${BIG.includes(this.prefs.fighter) ? ' class="big" width="532" height="496"' : ' width="384" height="384"'}></canvas></div>
             <div class="bm-fighter right" id="bmRightF"><div class="bm-shadow"></div><canvas id="bmMCanvas" width="384" height="384"></canvas></div>
           </div>
           <div class="bm-line">
-            <div class="bm-timer"><div class="bm-timer-fill" id="bmTFill"></div><i style="left:33.33%"></i><i style="left:66.66%"></i><p><span id="bmTHint">${f.moves.crit.hint}</span><b id="bmTNum">${limit} 秒</b></p></div>
+            <div class="bm-timer"><div class="bm-timer-fill" id="bmTFill"></div><i style="left:33.33%"></i><i style="left:66.66%"></i><p><span id="bmTHint">${f.moves.crit.hint}</span><b id="bmTNum">${Math.ceil(limit)} 秒</b></p></div>
             <div id="bmResult" hidden></div>
           </div>
         </div>`);
 
         const arena = document.getElementById('bmArena');
         this.pSprite = new SpritePlayer(document.getElementById('bmPCanvas'), this.state.fighter);
-        this.mSprite = new SpritePlayer(document.getElementById('bmMCanvas'), this.state.stage === 2 ? 'finalboss' : 'mewtwo');
+        this.mSprite = new SpritePlayer(document.getElementById('bmMCanvas'), this.state.stage === 2 ? this.final.char : 'mewtwo');
+        if (this.state.stage === 2 && this.final.wide) this.mSprite.widen(this.final.canvas);
         if (this.state.rage) this.mSprite.rest = 'rage';
         this._syncShield();
         this.pSprite.play(this.state.pHp <= 0 ? 'ko' : 'idle', { loop: this.state.pHp > 0, holdLast: this.state.pHp <= 0 });
@@ -684,6 +712,7 @@
         this._banner(G.line, G.bar); this._updateUI();
       }
       if (st) st.megaDue = 0;
+      this._dreamUI();
     }
     // 讓超夢的站姿和光罩跟目前的屏障狀態一致
     _syncShield(now) {
@@ -773,6 +802,11 @@
       this._gem();
       const wd = document.getElementById('bmWard'), shown = this.mSprite?.shield;
       if (wd) { wd.hidden = !shown; if (shown) { wd.className = 'bm-ward ' + shown; wd.innerHTML = `<b></b>${shown === 'intact' ? '屏障 2/2' : '裂紋 1/2'}`; } }
+      const bt = document.getElementById('bmBTag'), tag = st.stage === 2 && st.mHp > 0 && this.final.tag;
+      if (bt) { bt.hidden = !tag; if (tag) { bt.textContent = tag[st.rage ? 1 : 0]; bt.classList.toggle('on', st.rage); } }
+      document.getElementById('bmRightF')?.classList.toggle('night', !!tag && this.mSprite?.rest === 'rage');
+      document.getElementById('bmRightF')?.classList.toggle('gone', !!tag === false && st.stage === 2 && !!this.final.tag);
+      this._dreamUI();
       const tr = document.getElementById('bmTrait');
       if (tr) {
         tr.hidden = !hasAura(st);
@@ -784,6 +818,12 @@
       }
     }
 
+    // 噩夢狀態：畫面邊緣和倒數條變紫，標出時間少幾成
+    _dreamUI() {
+      const d = this.state?.pHp > 0 && this.state.dream, el = document.getElementById('bmDream');
+      if (el) { el.hidden = !d; if (d) el.innerHTML = `<b>噩夢 -${Math.round((1 - d) * 100)}% 時間</b>`; }
+      document.querySelector('.bm-timer')?.classList.toggle('dream', !!d);
+    }
     // 玩家倒下。進化後用進化型態自己的倒地圖
     _faint() {
       // 披風皮卡丘：第 4 格肚皮著地，配落地聲和小震動
@@ -857,7 +897,9 @@
       if (!arena || !lf || !rf) return null;
 
       if (ok) {
+        const woke = !!st.dream; st.dream = 0; this._dreamUI();
         st.combo++; this._gem();
+        if (woke) this._later(() => this._pop(30, 34, '突破噩夢！', '作答時間恢復正常！', 'heal'), 350);
         const tier = this.ratio > 0.66 ? 'crit' : this.ratio > 0.33 ? 'med' : 'light';
         const f = FIGHTERS[st.fighter];
         const baseMv = f.moves[tier];
@@ -909,7 +951,7 @@
           this._pop(blocked ? 76 : 80, 13, blocked ? '沒打破！' : `-${pierce && !isFinisher ? raw : dmg}`, blocked ? '答得太慢' : veil ? (boost > 1 ? '破偽裝！傷害 +50%' : '偽裝被打破了！') : isFinisher ? '終結一擊！' : shielded && !pierce ? '屏障！傷害減半' : boost > 1 ? '羈絆反擊！傷害 +50%！' : (tier === 'crit' ? '會心一擊！' : '命中！'), mv.pop);
           if (isFinisher) {
             // 破盾同時擊倒：碎裂前三格播完直接倒地，不會站回來
-            const fall = () => this.mSprite?.play('ko', { holdLast: true });
+            const fall = () => this.mSprite?.play('ko', { holdLast: true, onFrame: st.stage === 2 && this.final.dream ? (i) => { if (i === 2 && this.mSprite) this.mSprite.heat = null; } : null }); // 達克萊伊化成黑煙時，不要被火焰染成橘色
             if (crash) this._crash((i) => { if (i === 3) fall(); }); else fall();
             this._koStamp(st.stage === 2 ? 'VICTORY!' : 'K.O.!!');
             if (st.stage === 1) {
@@ -1037,20 +1079,21 @@
     }
     // 超夢倒了、最終 BOSS 還沒出場
     get between() { return !!(this.state && this.state.stage === 1 && this.state.mHp <= 0 && this.state.pHp > 0); }
-    get bossName() { return this.state?.stage === 2 ? FINAL.name : '超夢'; }
+    get bossName() { return this.state?.stage === 2 ? this.final.name : '超夢'; }
+    get final() { return BOSSES[this.state?.boss] || FINAL; }
 
     // 最終 BOSS 從黑霧裡現身
     _enterFinal() {
-      const st = this.state;
+      const st = this.state, F = this.final;
       if (!this.between) return false;
       this._flush();
-      Object.assign(st, { stage: 2, mHp: FINAL.hp, mMax: FINAL.hp, veil: true, rage: false, guard: TRAIT.guards, barrier: null, barrierHits: 0, pHp: Math.min(maxHp(st), st.pHp + FINAL.heal) });
+      Object.assign(st, { stage: 2, mHp: F.hp, mMax: F.hp, veil: !!F.veil, rage: false, dream: 0, fury: false, guard: TRAIT.guards, barrier: null, barrierHits: 0, pHp: Math.min(maxHp(st), st.pHp + F.heal) });
       const m = this.mSprite;
-      if (m) { m.setChar('finalboss'); m.rest = 'idle'; m.heat = null; m.shield = null; m.play('enter'); }
+      if (m) { if (F.wide) m.widen(F.canvas); m.setChar(F.char); m.rest = 'idle'; m.heat = null; m.shield = null; m.play('enter'); }
       this.stageBg?.setCameraFocus(0.7, 0.1); this.stageBg?.burst();
       SFX.hit(false, true);
-      this._banner(`最終 BOSS「${FINAL.name}」現身！`, 'fin-boss');
-      this._pop(26, 14, `+${FINAL.heal} HP`, '回復體力', 'blue');
+      this._banner(`最終 BOSS「${F.name}」現身！`, 'fin-boss');
+      this._pop(26, 14, `+${F.heal} HP`, '回復體力', 'blue');
       this._later(() => this.stageBg?.setCameraFocus(0, 0), 1300);
       this._updateUI();
       return true;
@@ -1058,10 +1101,11 @@
     // 血量剩一半：扯破偽裝，之後的攻擊更痛
     _awaken() {
       const m = this.mSprite; if (!m || this.state?.stage !== 2) return;
-      m.rest = 'rage'; m.play('awaken');
-      this._banner(`${FINAL.name}生氣了！攻擊力上升！`, 'fin-boss');
+      const F = this.final, burst = () => { this.stageBg?.burst(); SFX.hit(false, true); };
+      m.rest = 'rage'; m.heat = null; m.play('awaken', F.burst ? { onFrame: (i) => { if (i === F.burst) { burst(); SFX.charge(); this._thud(); m.mix = 0; m.hold = 0.05; this._updateUI(); } } } : {});
+      this._banner(this.final.awaken, 'fin-boss');
       this.stageBg?.setCameraFocus(0.7, 0.1);
-      this._later(() => { this.stageBg?.burst(); SFX.hit(false, true); }, 860);
+      if (!F.burst) this._later(burst, 860);
       this._later(() => this.stageBg?.setCameraFocus(0, 0), 1700);
     }
     // 衝到玩家面前再退回來；位移跟原本的 transform 分開，不會打架
@@ -1076,7 +1120,7 @@
       ], { duration: len });
     }
     // 把畫好的星星、影子球、月亮、花瓣從玩家面前送到敵人身上
-    _shoot(charId, mv, lf, rf) {
+    _shoot(charId, mv, lf, rf, to = [218, 226]) {
       const [sheet, go, hit] = mv.shot, e = loadSheet(charId, sheet), m = e?.meta, dur = MANIFEST?.[charId]?.[mv.sheet]?.dur, own = lf.querySelector('canvas');
       this.flying?.cancel(); this.flying = null;
       if (!m || !e.ready || !dur || !own || !own.animate) return;
@@ -1086,7 +1130,7 @@
       const draw = (k) => { c.clearRect(0, 0, m.fw, m.fh); c.drawImage(e.img, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, 0, 0, m.fw, m.fh); };
       draw(0); lf.appendChild(cv);
       const a = lf.getBoundingClientRect(), b = rf.getBoundingClientRect(), s = a.width / lf.offsetWidth || 1;
-      const x = (b.left - a.left) / s + (218 - m.at[0]) * z, y = (b.top - a.top) / s + (226 - m.at[1]) * z;
+      const x = (b.left - a.left) / s + (to[0] - m.at[0]) * z, y = (b.top - a.top) / s + (to[1] - m.at[1]) * z;
       const fly = this.flying = cv.animate([{ translate: '0px 0px', scale: '1', opacity: 1 }, { opacity: 1, offset: 0.8 }, { translate: `${x}px ${y}px`, scale: '0.86', opacity: 0.5 }], { duration: T, easing: 'cubic-bezier(.45,.05,.8,.75)' });
       let t = 0; for (let k = 1; k < m.frames; k++) { t += m.dur[k - 1]; if (t < T) this._later(() => draw(k), t); }
       fly.onfinish = fly.oncancel = () => cv.remove();
@@ -1120,8 +1164,50 @@
         else if (i === 14) dark?.classList.remove('on');
       };
     }
+    // 達克萊伊的反擊：留下噩夢；噩夢中又答錯，再多扣一段
+    _dreamStrike(isTimeout, arena, lf, rf) {
+      const st = this.state, F = this.final, D = F.dream, raw = Math.round(F.hit[isTimeout ? 'timeout' : 'wrong'] * (st.rage ? F.power : 1));
+      const bite = st.dream ? Math.round(maxHp(st) * D.bite) : 0;
+      // 兩段一起算，主角光環才不會被追加的傷害繞過去
+      const { dmg, isFinisher, saved } = this._takeHit(raw + bite), main = Math.min(dmg, raw), extra = dmg - main;
+      const first = st.rage && !st.fury; if (st.rage) st.fury = true;
+      // 時間到、或半血後第一次反擊，用大招；其他照比重抽，不連續兩次同一招
+      let id = 'void';
+      if (!isTimeout && !first && !isFinisher) {
+        const pool = Object.keys(F.moves).filter((k) => k !== st.lastBoss), w = (k) => F.moves[k].odds[st.rage ? 1 : 0];
+        let r = Math.random() * pool.reduce((a, k) => a + w(k), 0); id = pool.find((k) => (r -= w(k)) < 0) || pool[0];
+      }
+      const mv = F.moves[id], sheet = mv.sheet, len = (MANIFEST?.[F.char]?.[sheet]?.dur || [1300]).reduce((a, b) => a + b, 0);
+      st.lastBoss = id; st.lastMove = mv.name; st.dream = isFinisher ? 0 : st.rage ? D.slowRage : D.slow;
+      this._banner(`${isFinisher ? '終結技！' : isTimeout ? '時間到！' : ''}${F.name}使出「${mv.name}」！`, isFinisher ? 'fin-boss' : '');
+      if (isFinisher) arena.classList.add('finisher-m');
+      this.stageBg?.setCameraFocus(isFinisher ? 0.7 : 0.4, 0.08);
+      const hitId = this.pending = {};
+      const land = () => {
+        if (this.pending !== hitId) return; this.pending = null;
+        for (const s of [this.pSprite, this.mSprite]) if (s) s.hold = mv.stop;
+        this.stageBg?.setCameraFocus(-0.35, 0.06); this.stageBg?.burst(); this._thud();
+        if (id === 'sneak') { SFX.swing(); this.vfx?.triggerSkill('soft_impact', rf, lf, 700); } else SFX.thud();
+        SFX.hit(false, true);
+        this._pop(28, 10, `-${main}`, isFinisher ? '終結一擊！' : isTimeout ? '時間到！' : '受到反擊！', 'boss' + (isFinisher ? ' fin' : ''));
+        if (isFinisher) { this._faint(); this._koStamp('K.O.!!', 'lose'); } else if (!saved) this.pSprite?.play('hurt');
+        if (saved) this._aura();
+        if (extra > 0) this._later(() => { this._pop(36, 32, `-${extra}`, '夢魘侵蝕', 'boss dream'); this._banner(`暗黑夢魘發動！額外扣除 ${extra} HP！`, 'dream'); }, 380);
+        this._updateUI();
+      };
+      this.mSprite?.play(sheet, { onFrame: (i) => {
+        if (mv.shot && i === mv.shot[1]) this._shoot(F.char, { sheet, shot: mv.shot }, rf, lf, [192, 220]);
+        if (mv.shot && i === mv.shot[2]) this.pSprite?.overlay(F.char, mv.boom);
+        if (i === mv.hit) land();
+      } });
+      if (mv.dash) this._dash(rf, lf, mv.dash, len, mv.reach);
+      this._later(land, len + 250); // 圖沒載到也能正常結算
+      this._later(() => { arena.classList.remove('finisher-m'); this.stageBg?.setCameraFocus(0, 0); }, len + 150);
+      return { moveName: mv.name, ended: st.pHp <= 0 };
+    }
     _finalStrike(isTimeout, arena, lf, rf) {
-      const st = this.state, { dmg, isFinisher, saved } = this._takeHit(st.rage ? (isTimeout ? 42 : 33) : (isTimeout ? 28 : 22));
+      if (this.final.dream) return this._dreamStrike(isTimeout, arena, lf, rf);
+      const st = this.state, { dmg, isFinisher, saved } = this._takeHit(Math.round(FINAL.hit[isTimeout ? 'timeout' : 'wrong'] * (st.rage ? FINAL.power : 1)));
       const pool = ['claw', 'rough', 'sneak'].filter((k) => k !== st.lastBoss);
       const id = isFinisher ? 'finisher' : isTimeout ? 'swords' : pool[Math.floor(Math.random() * pool.length)], mv = FINAL.moves[id];
       st.lastBoss = id; st.lastMove = mv.name;
@@ -1149,8 +1235,8 @@
 
     getResultHeadline() {
       if (!this.prefs.enabled || !this.state) return '';
-      if (this.state.pHp <= 0) return this.state.stage === 2 ? `打倒了超夢，但輸給最終 BOSS ${FINAL.name}，再挑戰一次！` : '惜敗！再挑戰一次擊倒超夢！';
-      if (this.state.mHp <= 0) return this.state.stage === 2 ? `勝利！你打倒了超夢和最終 BOSS ${FINAL.name}！` : '勝利！你擊敗了超夢！';
+      if (this.state.pHp <= 0) return this.state.stage === 2 ? `打倒了超夢，但輸給最終 BOSS ${this.final.name}，再挑戰一次！` : '惜敗！再挑戰一次擊倒超夢！';
+      if (this.state.mHp <= 0) return this.state.stage === 2 ? `勝利！你打倒了超夢和最終 BOSS ${this.final.name}！` : '勝利！你擊敗了超夢！';
       return `⚔️ 對戰結束（我方 HP ${this.state.pHp} vs ${this.bossName} HP ${this.state.mHp}）`;
     }
 

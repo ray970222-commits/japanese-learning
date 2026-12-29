@@ -43,6 +43,8 @@
       special: 'ひっさつわざ！', late: 'じかんぎれ！', struck: 'はんげきを うけた！', enter: (b) => `さいごの ボス「${b}」が あらわれた！`, rest: 'たいりょく かいふく',
     },
   };
+  // 選角圖放在 battle_assets/cards/<角色代號>.webp；還沒有圖的角色先顯示圖示
+  const cardArt = (c) => `<span class="bm-icon">${c.card.icon}</span><img src="${ASSET_BASE}cards/${c.id}.webp" alt="" width="512" height="512" onerror="this.remove()">`;
   const words = (c) => WORDS[c.lang] || WORDS.zh;
   const fill = (s, k) => s.replace('{n}', k);
   const plus = (k) => Math.round((k - 1) * 100); // 1.5 倍 → +50%
@@ -392,15 +394,11 @@
           <button type="button" class="btn" role="radio" aria-checked="${!this.prefs.enabled}" data-bm-on="0">📖 一般純文字測驗</button>
         </div>
         ${this.prefs.enabled ? `
-        <div class="bm-fighter-grid" role="radiogroup" aria-label="選擇出戰角色">
+        <div class="bm-fighter-grid" role="group" aria-label="選擇出戰角色">
 ${PLAYERS.map((c) => `
-          <button type="button" class="bm-f-card" role="radio" aria-checked="${this.prefs.fighter === c.id}" data-bm-f="${c.id}">
-            <div class="bm-icon">${c.card.icon}</div>
-            <div><div class="bm-f-title">${c.forms[c.id].name} <span class="bm-f-tag">${c.card.tag}</span></div>
-            <div class="bm-f-desc">${c.card.moves}</div>
-            <div class="bm-f-desc bm-f-trait">${c.card.trait}</div></div>
-          </button>`).join('')}
+          <button type="button" class="bm-f-card" aria-haspopup="dialog" aria-current="${this.prefs.fighter === c.id}" aria-label="${c.forms[c.id].name}" data-bm-f="${c.id}">${cardArt(c)}</button>`).join('')}
         </div>
+        <dialog class="bm-info" aria-labelledby="bmInfoName"></dialog>
         <div class="bm-dl"><button type="button" class="btn" data-bm-dl>檢查對戰素材…</button><span data-bm-dlt role="status"></span></div>
 ` : ''}
       </fieldset>`;
@@ -450,8 +448,30 @@ ${PLAYERS.map((c) => `
         b.onclick = () => { this.prefs.enabled = b.dataset.bmOn === '1'; rerenderFn(); };
       });
       container.querySelectorAll('[data-bm-f]').forEach((b) => {
-        b.onclick = () => { this.prefs.fighter = b.dataset.bmF; rerenderFn(); };
+        b.onclick = () => this._info(container, b.dataset.bmF);
       });
+    }
+
+    // 點角色圖跳出介紹，按「選牠出戰」才換角色
+    _info(container, id) {
+      const box = container.querySelector('.bm-info'), c = PLAYERS.find((x) => x.id === id), [moves, up] = c.card.moves.split('｜');
+      box.innerHTML = `
+        <div class="bm-info-in">
+          <div class="bm-info-art">${cardArt(c)}</div>
+          <h2 class="bm-info-name" id="bmInfoName">${c.forms[id].name}</h2>
+          <span class="bm-f-tag">${c.card.tag}</span>
+          <p>${moves}</p>${up ? `<p>${up}</p>` : ''}
+          <p class="bm-f-trait">${c.card.trait}</p>
+          <div class="bm-info-act"><button type="button" class="btn" data-bm-close>返回</button><button type="button" class="btn main" data-bm-pick>選牠出戰</button></div>
+        </div>`;
+      box.querySelector('[data-bm-close]').onclick = () => box.close();
+      box.querySelector('[data-bm-pick]').onclick = () => {
+        this.prefs.fighter = id;
+        container.querySelectorAll('[data-bm-f]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.bmF === id)));
+        box.close();
+      };
+      box.onclick = (e) => { if (e.target === box) box.close(); }; // 點視窗外面也會關
+      box.showModal();
     }
 
     startSession(kind) {

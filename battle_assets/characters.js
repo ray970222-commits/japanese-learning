@@ -4,7 +4,7 @@
  * 對戰角色註冊表。每個角色一個檔案，用 BattleCharacters.add({...}) 登記。
  * 改完任何角色檔要執行 npm run build:characters，合成網站實際載入的 battle_assets/characters.js。
  *
- * role：player 玩家角色／opener 第一隻 BOSS（目前是超夢）／final 最終 BOSS（登記幾隻就平均輪替）
+ * role：player 玩家角色／opener 超夢（固定一隻）／first 第一關小 BOSS（跟超夢平均輪替）／final 最終 BOSS（登記幾隻就平均輪替）
  * 文字預設是繁體中文；加上 ja: {...} 就會在日文網站蓋過同名欄位，沒寫 ja 的角色在日文網站維持中文。
  */
 (function () {
@@ -13,6 +13,7 @@
   const RULES = {
     hp: 100, hpEvolved: 120, evolveHeal: 20, evolveCombo: 3, // 進化前、後血量上限；進化回血；連對幾題進化
     damage: { base: { light: 12, med: 20, crit: 28, fin: 45 }, evolved: { light: 20, med: 30, crit: 40, fin: 56 } },
+    first: { hp: 130, hit: { wrong: 22, timeout: 26 } }, // 第一關小 BOSS 的基準，跟超夢一樣
     final: { hp: 200, heal: 30, hit: { wrong: 22, timeout: 28 }, rage: 1.5 }, // 最終 BOSS：血量、登場時玩家回血、答錯／時間到扣血、半血後倍率
   };
   const LANG = window.BATTLE_LANG === 'ja' ? 'ja' : 'zh';
@@ -34,6 +35,11 @@
       const R = RULES.final, k = c.hitRate || 1;
       c.hp = Math.round(R.hp * (c.hpRate || 1)); c.heal = R.heal; c.power = R.rage * (c.rageRate || 1);
       c.hit = { wrong: Math.round(R.hit.wrong * k), timeout: Math.round(R.hit.timeout * k) };
+    }
+    if (c.role === 'first') { // hitRate 可以寫一個數字，或 [答錯, 時間到]
+      const R = RULES.first, by = (k = 1) => { const [a, b] = Array.isArray(k) ? k : [k, k]; return { wrong: Math.round(R.hit.wrong * a), timeout: Math.round(R.hit.timeout * b) }; };
+      c.hp = Math.round(R.hp * (c.hpRate || 1)); c.hit = by(c.hitRate);
+      if (c.vent) c.calm = by(c.vent.hitRate); // 洩壓後的扣血
     }
     list.push(c); list.sort((a, b) => a.order - b.order);
   }

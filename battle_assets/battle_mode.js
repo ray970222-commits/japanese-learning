@@ -16,15 +16,18 @@
   const P_MAX = RULES.hp, P_MAX_MEGA = RULES.hpEvolved, MEGA_COMBO = RULES.evolveCombo;
   const PLAYERS = REG.list.filter((c) => c.role === 'player');
   const OPENER = REG.list.find((c) => c.role === 'opener');
+  const FIRSTS = Object.fromEntries(REG.list.filter((c) => c.role === 'first').map((c) => [c.id, c])); // 第一關小 BOSS，跟超夢輪替
   const FINALS = REG.list.filter((c) => c.role === 'final');
   const PLAYER = Object.fromEntries(PLAYERS.map((c) => [c.id, c]));
   const BOSSES = Object.fromEntries(FINALS.map((c) => [c.id, c]));
   const FIGHTERS = Object.assign({}, ...PLAYERS.map((c) => c.forms)); // 每個型態一筆：皮卡丘、披風皮卡丘…
   const MEGA = Object.fromEntries(PLAYERS.filter((c) => c.evolve).map((c) => [c.id, c.evolve])); // 誰能進化、進化成誰
   // 圖檔名稱 → 呼吸和淡接的設定
-  const SKIN = { ...FIGHTERS, ...Object.fromEntries([OPENER, ...FINALS].map((c) => [c.char, c])) };
+  const SKIN = { ...FIGHTERS, ...Object.fromEntries([OPENER, ...Object.values(FIRSTS), ...FINALS].map((c) => [c.char, c])) };
   // 測試用：網址加 ?boss=darkrai 可以指定，平常每隻機率相同
   const pickBoss = () => { const b = new URLSearchParams(location.search).get('boss'); return BOSSES[b] ? b : FINALS[Math.floor(Math.random() * FINALS.length)].id; };
+  // 第一關：超夢和小 BOSS 機率相同。?first=mewtwo 可以指定。回傳 undefined＝超夢
+  const pickFirst = () => { const b = new URLSearchParams(location.search).get('first'), all = [undefined, ...Object.keys(FIRSTS)]; return b === OPENER.id || all.length < 2 ? undefined : FIRSTS[b] ? b : all[Math.floor(Math.random() * all.length)]; };
 
   // 戰鬥提示的共用句子。跟著出招的角色走：角色檔有寫 ja，在日文網站就用日文
   const WORDS = {
@@ -91,10 +94,10 @@
     return entry;
   }
 
-  function preloadFighter(charId, boss) {
+  function preloadFighter(charId, boss, first) {
     if (!MANIFEST) return;
     // 分批載入：先抓開打就會用到的，終結技、倒地、進化等前一批好了再抓
-    const evo = MEGA[charId]?.to, pal = FIGHTERS[evo]?.clone?.char, chars = [charId, OPENER.char, evo, boss, pal].filter(Boolean);
+    const evo = MEGA[charId]?.to, pal = FIGHTERS[evo]?.clone?.char, chars = [charId, first, evo, boss, pal].filter(Boolean);
     // 換角色時放掉上一隻的圖，手機記憶體才不會一直累積
     for (const k of Object.keys(SHEET_CACHE)) if (!chars.some((c) => k.startsWith(c + '_'))) delete SHEET_CACHE[k];
     const late = (c, m) => c === evo || c === boss || c === pal || m === 'finisher' || m === 'ko' || m === MEGA[charId]?.sheet;
@@ -160,6 +163,7 @@
       this.mix = 0; this.mixT = 0.16;
       this.rest = 'idle'; // 沒出招時的姿勢
     }
+    narrow() { if (this.px || this.cv.width !== 384) { this.widen([384, 384, 0, 0]); this.cv.classList.remove('wide'); } } // 從寬畫布換回一般大小
     setChar(charId) { this.charId = charId; }
     burn(kind, wait, last) { this.heat = { kind, t: -wait, last }; }
     // 疊一段爆炸圖在自己身上（不影響動作）
@@ -234,7 +238,7 @@
       this.clock = (this.clock || 0) + dt;
       const draw = (k) => ctx.drawImage(entry.img, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, m.ox + this.px, m.oy + this.py, m.fw, m.fh);
       // 分格動作（最終 BOSS）：換到下一格時短短融接，不會一張一張跳
-      if (m.dur && idx !== this.shown && (this.frame > 0.001 || m.cyc) && this.moveId === this.shownId) { const c = this.prev.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(this.last, 0, 0); this.mix = 1; this.mixT = m.keys ? 0.02 : m.mix ? m.mix : Math.min(0.085, Math.max(0.035, m.dur[idx] * 0.00062)); }
+      if (m.dur && idx !== this.shown && (this.frame > 0.001 || m.cyc) && this.moveId === this.shownId) { const c = this.prev.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(this.last, 0, 0); this.mix = 1; this.mixT = m.keys ? 0.02 : m.mix ? m.mix : this.moveId === 'nap' ? 0.45 : Math.min(0.085, Math.max(0.035, m.dur[idx] * 0.00062)); }
       this.shown = idx; this.shownId = this.moveId; this.shownBy = this.charId;
       if (this.onFrame) { const f = this.onFrame; while (this.fired < idx && this.onFrame === f) { const i = ++this.fired, n = m.keys ? m.keys.indexOf(i) : i; if (n >= 0) f(n); } } // 補過中間格的圖：只在原本的關鍵格通知
       if (this.moveId === 'idle' || this.moveId === this.rest) {
@@ -245,7 +249,7 @@
         if (w.p >= 1) { w.p %= 1; w.n++; }
         // swell：1→2→3→4 只有吸氣、吐氣兩段
         const y = m.swell ? (1 - Math.cos(w.p * Math.PI * 2)) / 2 : Math.sin(w.p * Math.PI * 2), N = m.breath;
-        let k = m.cyc ? idx : 0; // cyc：1→2→3→4 照順序播
+        let k = m.cyc || this.moveId === 'nap' ? idx : 0; // cyc：1→2→3→4 照順序播
         if (B) {
           const j = Math.round(Math.abs(y) * (deep ? 1 : y > 0 ? B.up : B.dn) * N);
           k = m.swell ? (w.p < 0.5 || !j || j === N ? j : 2 * N - j) : y >= 0 || !j ? j : w.p < 0.75 || j === N ? N + j : 3 * N - j;
@@ -461,16 +465,18 @@ ${PLAYERS.map((c) => `
       const others = ARENA_LABELS.map(([id]) => id).filter((id) => id !== this.scene);
       this.scene = others[Math.floor(Math.random() * others.length)];
       this.height = 0;
+      const first = pickFirst(), lead = FIRSTS[first] || OPENER;
       this.state = {
         fighter: this.prefs.fighter,
-        pHp: P_MAX, mHp: OPENER.hp, mMax: OPENER.hp, combo: 0,
+        pHp: P_MAX, mHp: lead.hp, mMax: lead.hp, combo: 0,
         stage: 1, veil: false, rage: false, lastBoss: '', boss: pickBoss(), dream: 0, fury: false,
         megaDone: false, megaPending: false,
         guard: guardsOf(this.prefs.fighter),
         barrier: null, barrierHits: 0, barrierUsed: false, // 念力屏障：null／intact／cracked
         kind, lastMove: '',
+        ...(first && { first, entering: true }), // 第一關不是超夢時才有
       };
-      ensureManifest().then(() => this.state && preloadFighter(this.prefs.fighter, this.final.char));
+      ensureManifest().then(() => this.state && preloadFighter(this.prefs.fighter, this.final.char, this.first.char));
     }
 
     resolveArenaId() { return this.scene || 'stadium'; }
@@ -510,13 +516,15 @@ ${PLAYERS.map((c) => `
 
         const arena = document.getElementById('bmArena');
         this.pSprite = new SpritePlayer(document.getElementById('bmPCanvas'), this.state.fighter);
-        this.mSprite = new SpritePlayer(document.getElementById('bmMCanvas'), this.state.stage === 2 ? this.final.char : OPENER.char);
+        this.mSprite = new SpritePlayer(document.getElementById('bmMCanvas'), this.foe.char);
         this.gemFlow = new GemFlow(document.getElementById('bmMegaGauge'));
-        if (this.state.stage === 2 && this.final.canvas) this.mSprite.widen(this.final.canvas);
-        if (this.state.rage) this.mSprite.rest = 'rage';
+        if (this.foe.canvas) this.mSprite.widen(this.foe.canvas);
+        if (this.state.rage) this.mSprite.rest = this.rageRest;
+        if (this.state.nap) this.mSprite.rest = 'nap';
         this._syncShield();
         this.pSprite.play(this.state.pHp <= 0 ? 'ko' : 'idle', { loop: this.state.pHp > 0, holdLast: this.state.pHp <= 0 });
-        this.mSprite.play(this.state.mHp <= 0 ? 'ko' : this.state.barrier ? this.mSprite.rest : 'idle', { loop: this.state.mHp > 0, holdLast: this.state.mHp <= 0 });
+        this.mSprite.play(this.state.mHp <= 0 ? 'ko' : this.state.barrier || this.state.nap ? this.mSprite.rest : 'idle', { loop: this.state.mHp > 0, holdLast: this.state.mHp <= 0 });
+        if (this.state.entering) { delete this.state.entering; this.mSprite.play('enter'); }
         this._cloneUI();
 
         this.vfx?.destroy();
@@ -646,7 +654,7 @@ ${PLAYERS.map((c) => `
       if (fill) { fill.style.transform = `scaleX(${r.toFixed(4)})`; fill.className = 'bm-timer-fill' + (r <= 0.33 ? ' danger' : r <= 0.66 ? ' mid' : ''); }
       const sec = Math.ceil(leftSec) + ' 秒';
       if (num && num.textContent !== sec) num.textContent = sec;
-      if (hint) hint.textContent = r > 0.66 ? f.moves.crit.hint : this._bossHint(r > 0.33) || (r > 0.33 ? f.moves.med.hint : f.moves.light.hint);
+      if (hint) hint.textContent = r > 0.66 ? (this.state.nap && this.foe.nap.text.hint) || f.moves.crit.hint : this._bossHint(r > 0.33) || (r > 0.33 ? f.moves.med.hint : f.moves.light.hint);
     }
 
     // 答得不夠快會吃虧的 BOSS，倒數條改成提醒（mid：中速區，否則是慢速區）
@@ -663,6 +671,7 @@ ${PLAYERS.map((c) => `
     // 玩家按得很快時，先把上一題收乾淨：沒打中的不再打、進化直接完成、字樣和放大效果拿掉
     _flush() {
       if (this.state?.healing) { this.state.healing = 0; this._updateUI(); }
+      if (this.state?.mHealing) { this.state.mHealing = 0; this._updateUI(); }
       this._clearTimers();
       this.pending = null;
       this.flying?.cancel(); this.flying = null;
@@ -674,6 +683,7 @@ ${PLAYERS.map((c) => `
       this.evolving?.();
       // 該進化但動畫還沒開始就換題：直接換成進化型態，不讓這次進化消失
       this._syncShield(true);
+      if (this.state?.nap && this.mSprite && this.mSprite.rest !== 'nap') { this.mSprite.rest = 'nap'; this.mSprite.play('nap', { loop: true }); } // 還沒演到睡著就換題
       const st = this.state, G = st?.megaDue && !st.megaDone && MEGA[st.fighter];
       if (G) {
         Object.assign(st, { megaDone: true, megaPending: false, fighter: G.to });
@@ -690,6 +700,17 @@ ${PLAYERS.map((c) => `
       if (!st || !m || st.stage !== 1 || m.charId !== OPENER.char || !BARRIER) return;
       m.shield = st.barrier; m.rest = BARRIER.pose[st.barrier] || 'idle';
       if (now && st.mHp > 0 && m.moveId !== m.rest && ['idle', 'guard', 'crack', 'barrier'].includes(m.moveId)) m.play(m.rest, { loop: true });
+    }
+    // 打瞌睡（角色檔的 nap）：睡著、回血，睡到下一題答完。數值在 onAnswer 就算好了，這裡只負責演出
+    _sleep() {
+      const st = this.state, m = this.mSprite, N = this.foe.nap;
+      if (!st?.nap || !m || m.rest === 'nap') return;
+      if (this._evolveBusy()) { this._later(() => this._sleep(), 200); return; } // 我方正在進化，等播完再睡
+      const gain = () => { const n = st.mHealing; if (!n) return; st.mHealing = 0; this._pop(80, 13, `+${n} HP`, N.text.name, 'heal'); this._updateUI(); };
+      m.rest = 'nap'; m.heat = null;
+      this._banner(N.text.sleep, 'heal'); this._updateUI();
+      m.play('sleep', { onFrame: (i) => { if (i === N.healAt) gain(); } });
+      this._later(gain, 1400); // 圖沒載到也照樣回血
     }
     _openBarrier() {
       const st = this.state, m = this.mSprite;
@@ -755,7 +776,7 @@ ${PLAYERS.map((c) => `
     _updateUI() {
       if (!this.state) return;
       const st = this.state, f = FIGHTERS[st.fighter];
-      const pPct = Math.max(0, (st.pHp - (st.healing || 0)) / maxHp(st) * 100), mPct = Math.max(0, st.mHp / st.mMax * 100);
+      const pPct = Math.max(0, (st.pHp - (st.healing || 0)) / maxHp(st) * 100), mPct = Math.max(0, (st.mHp - (st.mHealing || 0)) / st.mMax * 100);
       const pf = document.getElementById('bmPHpF'), pg = document.getElementById('bmPHpG'), pn = document.getElementById('bmPHpN');
       const mf = document.getElementById('bmMHpF'), mg = document.getElementById('bmMHpG'), mn = document.getElementById('bmMHpN');
       if (pf) { pf.style.width = pPct + '%'; pf.className = 'bm-hp-fill' + (pPct <= 25 ? ' low' : pPct <= 55 ? ' warn' : ''); }
@@ -763,7 +784,7 @@ ${PLAYERS.map((c) => `
       if (pn) pn.textContent = Math.max(0, st.pHp - (st.healing || 0));
       if (mf) { mf.style.width = mPct + '%'; mf.className = 'bm-hp-fill' + (mPct <= 25 ? ' low' : mPct <= 55 ? ' warn' : ''); }
       if (mg) mg.style.width = mPct + '%';
-      if (mn) mn.textContent = Math.max(0, st.mHp);
+      if (mn) mn.textContent = Math.max(0, st.mHp - (st.mHealing || 0));
       const pName = document.getElementById('bmPName');
       if (pName) pName.textContent = f.name;
       const mName = document.getElementById('bmMName'); if (mName) mName.textContent = this.bossName;
@@ -773,8 +794,8 @@ ${PLAYERS.map((c) => `
       this._gem();
       const wd = document.getElementById('bmWard'), shown = this.mSprite?.shield;
       if (wd) { wd.hidden = !shown; if (shown) { wd.className = 'bm-ward ' + shown; wd.innerHTML = `<b></b>${BARRIER.text[shown]}`; } }
-      const bt = document.getElementById('bmBTag'), tag = st.stage === 2 && st.mHp > 0 && this.final.tag;
-      if (bt) { bt.hidden = !tag; if (tag) { bt.textContent = tag[st.rage ? 1 : 0]; bt.classList.toggle('on', st.rage); } }
+      const bt = document.getElementById('bmBTag'), tag = st.mHp > 0 && this.foe.tag, on = st.rage || !!st.nap;
+      if (bt) { bt.hidden = !tag; if (tag) { bt.textContent = tag[on ? 1 : 0]; bt.classList.toggle('on', on); } }
       document.getElementById('bmRightF')?.classList.toggle(this.final.glow || 'night', !!tag && this.mSprite?.rest === 'rage');
       document.getElementById('bmRightF')?.classList.toggle('gone', !!tag === false && st.stage === 2 && !!this.final.tag);
       this._dreamUI(); this._joltUI();
@@ -805,7 +826,7 @@ ${PLAYERS.map((c) => `
       const st = this.state, old = document.getElementById('bmJolt'), on = st?.jolt && st.pHp > 0;
       if (!on) { old?.remove(); return; }
       if (old) return;
-      const el = document.createElement('div'); el.id = 'bmJolt'; el.className = 'bm-jolt'; el.textContent = this.final.moves[st.jolt].jolt.screen;
+      const el = document.createElement('div'); el.id = 'bmJolt'; el.className = 'bm-jolt'; el.textContent = this.foe.moves[st.jolt].jolt.screen;
       document.getElementById('bmArena')?.appendChild(el);
     }
     // 分身（角色檔的 clone）：用自己的一套圖站在本體旁邊。state.clone：沒有值＝還沒召喚、on＝在場、gone＝被打掉，整場不再出現
@@ -865,7 +886,7 @@ ${PLAYERS.map((c) => `
       const K = FIGHTERS[this.state?.fighter]?.ko, thud = K ? (i) => { if (i === K.thud) { SFX.thud(); this._thud(); } } : null;
       this.pSprite?.play('ko', { holdLast: true, onFrame: thud });
       // 第一隻 BOSS 會先把人舉起再摔下，從往前撲那格接，才不會像落地兩次
-      if (K && this.state.stage !== 2 && this.pSprite) { this.pSprite.frame = K.lifted; this.pSprite.fired = K.lifted - 1; }
+      if (K && this.foe === OPENER && this.pSprite) { this.pSprite.frame = K.lifted; this.pSprite.fired = K.lifted - 1; }
     }
     // 左上角的進化石：連對 0～3 題亮幾段；進化後一直滿著
     _gem() {
@@ -927,13 +948,15 @@ ${PLAYERS.map((c) => `
       this.dash?.cancel(); this.dash = null; document.getElementById('bmDark')?.classList.remove('on');
       if (this.between) this._enterFinal();
       const st = this.state;
-      if (st.rage && this.mSprite) this.mSprite.rest = 'rage';
+      if (st.rage && this.mSprite) this.mSprite.rest = this.rageRest;
+      // 小 BOSS 睡著時：這一題答完就會醒，不管對錯
+      const N = st.nap && this.foe.nap; if (N) { delete st.nap; if (this.mSprite) this.mSprite.rest = 'idle'; }
       const arena = document.getElementById('bmArena'), lf = document.getElementById('bmLeftF'), rf = document.getElementById('bmRightF');
       if (!arena || !lf || !rf) return null;
 
       if (ok) {
         const woke = !!st.dream; st.dream = 0; this._dreamUI();
-        const J = st.jolt && this.final.moves[st.jolt].jolt; if (J) { delete st.jolt; this._joltUI(); } else st.combo++;
+        const J = st.jolt && this.foe.moves[st.jolt].jolt; if (J) { delete st.jolt; this._joltUI(); } else st.combo++;
         this._gem();
         if (J) this._later(() => this._pop(50, 13, J.wake, J.wakeSub, 'sand'), 350);
         if (woke) this._later(() => this._pop(30, 34, this.final.dream.text.wake, this.final.dream.text.wakeSub, 'heal'), 350);
@@ -945,13 +968,13 @@ ${PLAYERS.map((c) => `
         // 主角光環：剩 1 HP 時，每一擊都 +50%
         const boost = lastStand(st) ? f.endure.lastStand : 1;
         // 念力屏障：快速直接貫穿並反噬，中慢速減半、打兩下才破
-        const shielded = st.stage === 1 && !!st.barrier, pierce = shielded && tier === 'crit';
-        const raw = Math.round(baseMv.dmg * boost), hitDmg = !shielded ? raw : pierce ? raw + BARRIER.backlash : Math.round(raw * BARRIER.weak);
+        const shielded = st.stage === 1 && !!st.barrier, pierce = shielded && tier === 'crit', slap = N && tier === 'crit'; // slap：快速答對，趁睡著打醒
+        const raw = Math.round(baseMv.dmg * boost), hitDmg = slap ? Math.round(raw * N.bonus) : !shielded ? raw : pierce ? raw + BARRIER.backlash : Math.round(raw * BARRIER.weak);
         // BOSS 的 evade：半血後，中速和慢速有機率被閃掉；快速必中。連對照算
         const E = st.stage === 2 && st.rage && tier !== 'crit' && this.final.evade, dodged = !!E && Math.random() < E.odds;
         // 分身在場：跟本體各打一次。破盾的反噬只算一次；被閃掉時兩邊都落空
         const C = f.clone, pal = C && st.clone === 'on', own = blocked || dodged ? 0 : veil ? Math.round(this.final.veil.dmg * boost) : hitDmg;
-        const both = own + (!pal || blocked || dodged ? 0 : pierce ? raw : own), isFinisher = !veiled && !dodged && (st.mHp - both <= 0);
+        const both = own + (!pal || blocked || dodged ? 0 : pierce || slap ? raw : own), isFinisher = !veiled && !dodged && (st.mHp - both <= 0);
         const mv = isFinisher ? f.moves.fin : baseMv;
         const dmg = isFinisher ? st.mHp : both, main = Math.min(dmg, own);
         // BOSS 的 recoil：慢速打中會被反震。最多扣到剩 1 HP，不會因此倒下，也不消耗撐住致命傷的次數
@@ -961,15 +984,17 @@ ${PLAYERS.map((c) => `
         const heal = f.heal ? Math.min(maxHp(st) - st.pHp, Math.round(maxHp(st) * f.heal[tier])) : 0;
         st.pHp += heal; st.healing = heal; // 畫面上的血量等花瓣綻放那格才加上去
         if (veil) st.veil = false;
-        const toRage = st.stage === 2 && !st.rage && !isFinisher && st.mHp - dmg <= st.mMax / 2;
+        const toRage = (st.stage === 2 || !!this.foe.vent) && !st.rage && !isFinisher && st.mHp - dmg <= st.mMax / 2;
         if (toRage) st.rage = true;
         st.mHp = Math.max(0, st.mHp - dmg);
-        let broke = null, opens = false;
+        let broke = null, opens = false, dozes = false;
         if (shielded) {
           if (pierce || isFinisher || --st.barrierHits <= 0) { broke = pierce ? 'pierce' : 'worn'; st.barrier = null; st.barrierHits = 0; }
           else st.barrier = 'cracked';
-        } else if (BARRIER && st.stage === 1 && !st.barrierUsed && st.mHp > 0 && st.mHp <= st.mMax * BARRIER.at) {
+        } else if (BARRIER && this.foe === OPENER && !st.barrierUsed && st.mHp > 0 && st.mHp <= st.mMax * BARRIER.at) {
           opens = true; st.barrierUsed = true; st.barrier = 'intact'; st.barrierHits = BARRIER.hits;
+        } else if (this.foe.nap && !st.napped && st.mHp > 0 && st.mHp <= st.mMax * this.foe.nap.at) { // 整場只睡一次
+          dozes = st.napped = st.nap = true; st.mHealing = Math.round(st.mMax * this.foe.nap.heal); st.mHp += st.mHealing;
         }
         st.lastMove = mv.name;
         const willMega = (MEGA[st.fighter] && !st.megaDone && st.combo >= MEGA_COMBO && !(isFinisher && st.stage === 2)); // 打倒超夢那一擊剛好湊滿 3 連擊，也要進化
@@ -1003,7 +1028,7 @@ ${PLAYERS.map((c) => `
             this._pop(28, 24, `-${sting}`, K.text.tag, 'sand'); SFX.thud(); this._thud();
             if (!isFinisher) this._banner(fill(K.text.line, sting), 'sand');
           }, 320);
-          this._pop(blocked ? 76 : 80, 13, blocked ? V.blocked : `-${pierce && !isFinisher ? raw : main}`, blocked ? V.blockedSub : veil ? (boost > 1 ? fill(V.brokenBoost, plus(boost)) : V.broken) : isFinisher ? W.finish : shielded && !pierce ? BARRIER.text.weak : boost > 1 ? W.stand(plus(boost)) : (tier === 'crit' ? W.crit : W.hit), mv.pop);
+          this._pop(blocked ? 76 : 80, 13, blocked ? V.blocked : `-${pierce && !isFinisher ? raw : main}`, blocked ? V.blockedSub : veil ? (boost > 1 ? fill(V.brokenBoost, plus(boost)) : V.broken) : isFinisher ? W.finish : shielded && !pierce ? BARRIER.text.weak : slap ? N.text.wakeTag : boost > 1 ? W.stand(plus(boost)) : (tier === 'crit' ? W.crit : W.hit), mv.pop);
           if (isFinisher) {
             // 破盾同時擊倒：碎裂前三格播完直接倒地，不會站回來
             const fall = () => this.mSprite?.play('ko', { holdLast: true, onFrame: st.stage === 2 && this.final.koCool !== undefined ? (i) => { if (i === this.final.koCool && this.mSprite) this.mSprite.heat = null; } : null });
@@ -1023,9 +1048,11 @@ ${PLAYERS.map((c) => `
             const crumble = () => this._banner(BARRIER.text.broken, 'guard');
             if (crash) this._crash((i) => { if (i === 2 && pierce) backlash(); if (i === 1 && !pierce) crumble(); });
             else {
-              this.mSprite?.play(st.stage === 2 && tier === 'crit' ? 'hurt_big' : 'hurt', { loop: false, onDone: toRage ? () => this._awaken() : opens ? () => this._openBarrier() : null });
+              this.mSprite?.play(st.stage === 2 && tier === 'crit' ? 'hurt_big' : 'hurt', { loop: false, onDone: toRage ? () => this._awaken() : opens ? () => this._openBarrier() : dozes ? () => this._sleep() : null });
+              if (N) this._banner(slap ? N.text.wake : N.text.up, 'sand');
               if (pierce) this._later(backlash, 320); else if (broke) crumble();
             }
+            if (dozes) this._later(() => this._sleep(), 2600);
             if (opens) this._later(() => this._openBarrier(), 2600); // 受擊圖沒載到也會開盾
             if (shielded && !broke) this._banner(BARRIER.text.crack, 'guard');
           }
@@ -1055,7 +1082,7 @@ ${PLAYERS.map((c) => `
         return { moveName: mv.name, ended: this.isBattleEnded() };
       } else {
         st.combo = 0; this._gem();
-        if (st.stage === 2) return this._finalStrike(isTimeout, arena, lf, rf);
+        if (this.foe !== OPENER) return this._finalStrike(isTimeout, arena, lf, rf);
         const O = OPENER, W = words(O), { dmg, isFinisher, saved, parried } = this._takeHit(O.hit[isTimeout ? 'timeout' : 'wrong']);
         const mv = O.strikes[isFinisher ? 'finisher' : isTimeout ? 'timeout' : 'wrong'];
         st.lastMove = mv.name;
@@ -1135,7 +1162,10 @@ ${PLAYERS.map((c) => `
     }
     // 超夢倒了、最終 BOSS 還沒出場
     get between() { return !!(this.state && this.state.stage === 1 && this.state.mHp <= 0 && this.state.pHp > 0); }
-    get bossName() { return this.state?.stage === 2 ? this.final.name : OPENER.name; }
+    get bossName() { return this.foe.name; }
+    get first() { return FIRSTS[this.state?.first] || OPENER; } // 第一關的對手
+    get foe() { return this.state?.stage === 2 ? this.final : this.first; } // 現在的對手
+    get rageRest() { return this.state?.stage === 2 ? 'rage' : 'idle'; } // 半血後的站姿
     get final() { return BOSSES[this.state?.boss] || FINALS[0]; }
 
     // 最終 BOSS 從黑霧裡現身
@@ -1145,7 +1175,7 @@ ${PLAYERS.map((c) => `
       this._flush();
       Object.assign(st, { stage: 2, mHp: F.hp, mMax: F.hp, veil: !!F.veil, rage: false, dream: 0, fury: false, guard: guardsOf(this.prefs.fighter), barrier: null, barrierHits: 0, pHp: Math.min(maxHp(st), st.pHp + F.heal) });
       const m = this.mSprite;
-      if (m) { if (F.canvas) m.widen(F.canvas); m.setChar(F.char); m.rest = 'idle'; m.heat = null; m.shield = null; m.play('enter'); }
+      if (m) { if (F.canvas) m.widen(F.canvas); else if (st.first) m.narrow(); m.setChar(F.char); m.rest = 'idle'; m.heat = null; m.shield = null; m.play('enter'); }
       this.stageBg?.setCameraFocus(0.7, 0.1); this.stageBg?.burst();
       SFX.hit(false, true);
       this._banner(words(F).enter(F.name), 'fin-boss');
@@ -1156,10 +1186,10 @@ ${PLAYERS.map((c) => `
     }
     // 血量剩一半：扯破偽裝，之後的攻擊更痛
     _awaken() {
-      const m = this.mSprite; if (!m || this.state?.stage !== 2) return;
-      const F = this.final, burst = () => { this.stageBg?.burst(); SFX.hit(false, true); };
-      m.rest = 'rage'; m.heat = null; m.play('awaken', F.burst ? { onFrame: (i) => { if (i === F.burst) { burst(); SFX.charge(); this._thud(); m.mix = 0; m.hold = 0.05; this._updateUI(); } } } : {});
-      this._banner(this.final.awaken, 'fin-boss');
+      const m = this.mSprite, F = this.foe; if (!m || !this.state?.rage) return;
+      const burst = () => { this.stageBg?.burst(); SFX.hit(false, true); };
+      m.rest = this.rageRest; m.heat = null; m.play('awaken', F.burst ? { onFrame: (i) => { if (i === F.burst) { burst(); SFX.charge(); this._thud(); m.mix = 0; m.hold = 0.05; this._updateUI(); } } } : {});
+      this._banner(F.awaken, F.vent ? 'clone' : 'fin-boss'); if (F.vent) this._updateUI();
       this.stageBg?.setCameraFocus(0.7, 0.1);
       if (!F.burst) this._later(burst, 860);
       this._later(() => this.stageBg?.setCameraFocus(0, 0), 1700);
@@ -1222,11 +1252,11 @@ ${PLAYERS.map((c) => `
     }
     // 用「第幾格」對時的反擊（style: 'frames'）。有 dream 的 BOSS 會留下噩夢；噩夢中又答錯，再多扣一段
     _frameStrike(isTimeout, arena, lf, rf) {
-      const st = this.state, F = this.final, W = words(F), D = F.dream, raw = Math.round(F.hit[isTimeout ? 'timeout' : 'wrong'] * (st.rage ? F.power : 1));
+      const st = this.state, F = this.foe, W = words(F), D = F.dream, key = isTimeout ? 'timeout' : 'wrong', raw = F.vent && st.rage ? F.calm[key] : Math.round(F.hit[key] * (st.rage ? F.power : 1)); // vent：半血後反而變弱
       const bite = D && st.dream ? Math.round(maxHp(st) * D.bite) : 0;
       // 兩段一起算，主角光環才不會被追加的傷害繞過去
       const { dmg, isFinisher, saved, parried } = this._takeHit(raw + bite), main = Math.min(dmg, raw), extra = dmg - main;
-      const first = st.rage && !st.fury; if (st.rage) st.fury = true;
+      const first = st.rage && !st.fury && !F.vent; if (st.rage) st.fury = true;
       // 時間到、或半血後第一次反擊，用大招；其他照比重抽，不連續兩次同一招
       let id = F.big;
       if (!isTimeout && !first && !isFinisher) {
@@ -1265,7 +1295,7 @@ ${PLAYERS.map((c) => `
       return { moveName: mv.name, ended: st.pHp <= 0 };
     }
     _finalStrike(isTimeout, arena, lf, rf) {
-      const F = this.final, W = words(F);
+      const F = this.foe, W = words(F);
       if (F.style === 'frames') return this._frameStrike(isTimeout, arena, lf, rf);
       const st = this.state, { dmg, isFinisher, saved, parried } = this._takeHit(Math.round(F.hit[isTimeout ? 'timeout' : 'wrong'] * (st.rage ? F.power : 1)));
       const pool = F.picks.filter((k) => k !== st.lastBoss);
@@ -1296,8 +1326,8 @@ ${PLAYERS.map((c) => `
 
     getResultHeadline() {
       if (!this.prefs.enabled || !this.state) return '';
-      if (this.state.pHp <= 0) return this.state.stage === 2 ? `打倒了${OPENER.name}，但輸給最終 BOSS ${this.final.name}，再挑戰一次！` : `惜敗！再挑戰一次擊倒${OPENER.name}！`;
-      if (this.state.mHp <= 0) return this.state.stage === 2 ? `勝利！你打倒了${OPENER.name}和最終 BOSS ${this.final.name}！` : `勝利！你擊敗了${OPENER.name}！`;
+      if (this.state.pHp <= 0) return this.state.stage === 2 ? `打倒了${this.first.name}，但輸給最終 BOSS ${this.final.name}，再挑戰一次！` : `惜敗！再挑戰一次擊倒${this.first.name}！`;
+      if (this.state.mHp <= 0) return this.state.stage === 2 ? `勝利！你打倒了${this.first.name}和最終 BOSS ${this.final.name}！` : `勝利！你擊敗了${this.first.name}！`;
       return `⚔️ 對戰結束（我方 HP ${this.state.pHp} vs ${this.bossName} HP ${this.state.mHp}）`;
     }
 

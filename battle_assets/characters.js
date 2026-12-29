@@ -4,7 +4,7 @@
  * 對戰角色註冊表。每個角色一個檔案，用 BattleCharacters.add({...}) 登記。
  * 改完任何角色檔要執行 npm run build:characters，合成網站實際載入的 battle_assets/characters.js。
  *
- * role：player 玩家角色／opener 超夢（固定一隻）／first 第一關小 BOSS（跟超夢平均輪替）／final 最終 BOSS（登記幾隻就平均輪替）
+ * role：player 玩家角色／opener 超夢（固定一隻）／mid 第一關小 BOSS（跟超夢平均輪替）／final 最終 BOSS（登記幾隻就平均輪替）
  * 文字預設是繁體中文；加上 ja: {...} 就會在日文網站蓋過同名欄位，沒寫 ja 的角色在日文網站維持中文。
  */
 (function () {
@@ -36,7 +36,7 @@
       c.hp = Math.round(R.hp * (c.hpRate || 1)); c.heal = R.heal; c.power = R.rage * (c.rageRate || 1);
       c.hit = { wrong: Math.round(R.hit.wrong * k), timeout: Math.round(R.hit.timeout * k) };
     }
-    if (c.role === 'first') { // hitRate 可以寫一個數字，或 [答錯, 時間到]
+    if (c.role === 'mid') { // hitRate 可以寫一個數字，或 [答錯, 時間到]
       const R = RULES.first, by = (k = 1) => { const [a, b] = Array.isArray(k) ? k : [k, k]; return { wrong: Math.round(R.hit.wrong * a), timeout: Math.round(R.hit.timeout * b) }; };
       c.hp = Math.round(R.hp * (c.hpRate || 1)); c.hit = by(c.hitRate);
       if (c.vent) c.calm = by(c.vent.hitRate); // 洩壓後的扣血

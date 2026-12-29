@@ -16,7 +16,7 @@
   const P_MAX = RULES.hp, P_MAX_MEGA = RULES.hpEvolved, MEGA_COMBO = RULES.evolveCombo;
   const PLAYERS = REG.list.filter((c) => c.role === 'player');
   const OPENER = REG.list.find((c) => c.role === 'opener');
-  const FIRSTS = Object.fromEntries(REG.list.filter((c) => c.role === 'first').map((c) => [c.id, c])); // 第一關小 BOSS，跟超夢輪替
+  const FIRSTS = Object.fromEntries(REG.list.filter((c) => c.role === 'mid').map((c) => [c.id, c])); // 第一關小 BOSS，跟超夢輪替
   const FINALS = REG.list.filter((c) => c.role === 'final');
   const PLAYER = Object.fromEntries(PLAYERS.map((c) => [c.id, c]));
   const BOSSES = Object.fromEntries(FINALS.map((c) => [c.id, c]));

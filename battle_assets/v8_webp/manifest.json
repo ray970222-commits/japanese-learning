@@ -360,49 +360,31 @@
   },
   "guard": {
    "file": "v8_webp/mewtwo_guard.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
+   "frames": 28,
+   "cols": 7,
+   "rows": 4,
    "fw": 323,
    "fh": 330,
    "ox": 43,
    "oy": 54,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    550,
-    600,
-    450,
-    450
-   ],
+   "fps": 10,
    "cyc": 1,
-   "mix": 0.18
+   "sway": 1
   },
   "crack": {
    "file": "v8_webp/mewtwo_crack.webp",
-   "frames": 10,
-   "cols": 4,
-   "rows": 3,
+   "frames": 28,
+   "cols": 7,
+   "rows": 4,
    "fw": 324,
    "fh": 330,
    "ox": 43,
    "oy": 54,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    650
-   ],
+   "fps": 10,
    "cyc": 1,
-   "mix": 0.25
+   "sway": 1
   },
   "shield": {
    "file": "v8_webp/mewtwo_shield.webp",
@@ -1121,23 +1103,17 @@
  "eevee": {
   "idle": {
    "file": "v8_webp/eevee_idle.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
-   "fw": 232,
-   "fh": 251,
-   "ox": 59,
-   "oy": 112,
+   "frames": 24,
+   "cols": 6,
+   "rows": 4,
+   "fw": 250,
+   "fh": 263,
+   "ox": 49,
+   "oy": 100,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    190,
-    190,
-    190,
-    190
-   ],
+   "fps": 12,
    "cyc": 1,
-   "mix": 0.05
+   "sway": 1
   },
   "swift": {
    "file": "v8_webp/eevee_swift.webp",

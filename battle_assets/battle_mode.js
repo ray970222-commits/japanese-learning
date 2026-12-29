@@ -644,7 +644,15 @@ ${PLAYERS.map((c) => `
       if (fill) { fill.style.transform = `scaleX(${r.toFixed(4)})`; fill.className = 'bm-timer-fill' + (r <= 0.33 ? ' danger' : r <= 0.66 ? ' mid' : ''); }
       const sec = Math.ceil(leftSec) + ' 秒';
       if (num && num.textContent !== sec) num.textContent = sec;
-      if (hint) hint.textContent = r > 0.66 ? f.moves.crit.hint : r > 0.33 ? f.moves.med.hint : this.state.stage === 2 && this.state.veil ? this.final.veil.text.slow : f.moves.light.hint;
+      if (hint) hint.textContent = r > 0.66 ? f.moves.crit.hint : this._bossHint(r > 0.33) || (r > 0.33 ? f.moves.med.hint : f.moves.light.hint);
+    }
+
+    // 答得不夠快會吃虧的 BOSS，倒數條改成提醒（mid：中速區，否則是慢速區）
+    _bossHint(mid) {
+      const st = this.state, F = this.final; if (st.stage !== 2) return '';
+      if (!mid && st.veil) return F.veil.text.slow;
+      if (!mid && F.recoil) return F.recoil.text.slow;
+      return st.rage && F.evade ? F.evade.text.slow : '';
     }
 
     _later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
@@ -764,9 +772,9 @@ ${PLAYERS.map((c) => `
       if (wd) { wd.hidden = !shown; if (shown) { wd.className = 'bm-ward ' + shown; wd.innerHTML = `<b></b>${BARRIER.text[shown]}`; } }
       const bt = document.getElementById('bmBTag'), tag = st.stage === 2 && st.mHp > 0 && this.final.tag;
       if (bt) { bt.hidden = !tag; if (tag) { bt.textContent = tag[st.rage ? 1 : 0]; bt.classList.toggle('on', st.rage); } }
-      document.getElementById('bmRightF')?.classList.toggle('night', !!tag && this.mSprite?.rest === 'rage');
+      document.getElementById('bmRightF')?.classList.toggle(this.final.glow || 'night', !!tag && this.mSprite?.rest === 'rage');
       document.getElementById('bmRightF')?.classList.toggle('gone', !!tag === false && st.stage === 2 && !!this.final.tag);
-      this._dreamUI();
+      this._dreamUI(); this._joltUI();
       const tr = document.getElementById('bmTrait');
       if (tr) {
         const aura = auraOf(st), W = words(f);
@@ -784,6 +792,14 @@ ${PLAYERS.map((c) => `
       const d = this.state?.pHp > 0 && this.state.dream, el = document.getElementById('bmDream');
       if (el) { el.hidden = !d; if (d) el.innerHTML = `<b>${fill(this.final.dream.text.screen, Math.round((1 - d) * 100))}</b>`; }
       document.querySelector('.bm-timer')?.classList.toggle('dream', !!d);
+    }
+    // 震盪狀態：畫面上方標出下一次答對不算連對
+    _joltUI() {
+      const st = this.state, old = document.getElementById('bmJolt'), on = st?.jolt && st.pHp > 0;
+      if (!on) { old?.remove(); return; }
+      if (old) return;
+      const el = document.createElement('div'); el.id = 'bmJolt'; el.className = 'bm-jolt'; el.textContent = this.final.moves[st.jolt].jolt.screen;
+      document.getElementById('bmArena')?.appendChild(el);
     }
     // 玩家倒下。進化後用進化型態自己的倒地圖
     _faint() {
@@ -859,7 +875,9 @@ ${PLAYERS.map((c) => `
 
       if (ok) {
         const woke = !!st.dream; st.dream = 0; this._dreamUI();
-        st.combo++; this._gem();
+        const J = st.jolt && this.final.moves[st.jolt].jolt; if (J) { delete st.jolt; this._joltUI(); } else st.combo++;
+        this._gem();
+        if (J) this._later(() => this._pop(50, 13, J.wake, J.wakeSub, 'sand'), 350);
         if (woke) this._later(() => this._pop(30, 34, this.final.dream.text.wake, this.final.dream.text.wakeSub, 'heal'), 350);
         const tier = this.ratio > 0.66 ? 'crit' : this.ratio > 0.33 ? 'med' : 'light';
         const f = FIGHTERS[st.fighter], W = words(f), V = this.final.veil?.text;
@@ -871,9 +889,14 @@ ${PLAYERS.map((c) => `
         // 念力屏障：快速直接貫穿並反噬，中慢速減半、打兩下才破
         const shielded = st.stage === 1 && !!st.barrier, pierce = shielded && tier === 'crit';
         const raw = Math.round(baseMv.dmg * boost), hitDmg = !shielded ? raw : pierce ? raw + BARRIER.backlash : Math.round(raw * BARRIER.weak);
-        const isFinisher = !veiled && (st.mHp - hitDmg <= 0);
+        // BOSS 的 evade：半血後，中速和慢速有機率被閃掉；快速必中。連對照算
+        const E = st.stage === 2 && st.rage && tier !== 'crit' && this.final.evade, dodged = !!E && Math.random() < E.odds;
+        const isFinisher = !veiled && !dodged && (st.mHp - hitDmg <= 0);
         const mv = isFinisher ? f.moves.fin : baseMv;
-        const dmg = blocked ? 0 : isFinisher ? st.mHp : veil ? Math.round(this.final.veil.dmg * boost) : hitDmg;
+        const dmg = blocked || dodged ? 0 : isFinisher ? st.mHp : veil ? Math.round(this.final.veil.dmg * boost) : hitDmg;
+        // BOSS 的 recoil：慢速打中會被反震。最多扣到剩 1 HP，不會因此倒下，也不消耗撐住致命傷的次數
+        const K = st.stage === 2 && tier === 'light' && dmg > 0 && this.final.recoil, sting = K ? Math.min(st.pHp - 1, maxHp(st) === P_MAX_MEGA ? K.evolved : K.base) : 0;
+        st.pHp -= sting;
         // 答對回血的特性（角色檔的 heal），還沒滿血才有
         const heal = f.heal ? Math.min(maxHp(st) - st.pHp, Math.round(maxHp(st) * f.heal[tier])) : 0;
         st.pHp += heal; st.healing = heal; // 畫面上的血量等花瓣綻放那格才加上去
@@ -900,7 +923,7 @@ ${PLAYERS.map((c) => `
         this.stageBg?.setCameraFocus(isFinisher ? -0.75 : -0.5, 0.08);
         if (!mv.cast) this.vfx?.triggerSkill(mv.vfx, lf, rf, isFinisher ? 1750 : 1450);
         const T = (isFinisher ? 1750 : 1450) / 1000, kind = f.burn || 'bolt';
-        if (!mv.cast && !['emerald_slash', 'speed_dash'].includes(mv.vfx)) this.mSprite?.burn(kind, T * 0.3, T * 0.62);
+        if (!mv.cast && !dodged && !['emerald_slash', 'speed_dash'].includes(mv.vfx)) this.mSprite?.burn(kind, T * 0.3, T * 0.62);
         if (!mv.cast) SFX.hit(kind === 'blue', false);
         const hitId = this.pending = {}; // 換題或換 BOSS 後，上一招就不算了
         const land = () => {
@@ -909,6 +932,15 @@ ${PLAYERS.map((c) => `
           if (shielded) this._syncShield();
           const crash = broke && loadSheet(OPENER.char, 'break')?.ready;
           if (broke && !crash) this._shatter(broke === 'pierce'); // 破盾圖還沒載到時的備用碎片
+          if (dodged) { // 閃到一旁再回來，不播受傷
+            this._pop(80, 21, 'MISS', E.text.tag, 'sand'); if (!J) this._banner(E.text.line, 'sand');
+            rf.animate?.([{ translate: '0px 0px', opacity: 1 }, { translate: '16px 0px', opacity: 0.35, offset: 0.3 }, { translate: '16px 0px', opacity: 0.35, offset: 0.6 }, { translate: '0px 0px', opacity: 1 }], { duration: 520, easing: 'ease-in-out' });
+            this._updateUI(); return;
+          }
+          if (sting > 0) this._later(() => {
+            this._pop(28, 24, `-${sting}`, K.text.tag, 'sand'); SFX.thud(); this._thud();
+            if (!isFinisher) this._banner(fill(K.text.line, sting), 'sand');
+          }, 320);
           this._pop(blocked ? 76 : 80, 13, blocked ? V.blocked : `-${pierce && !isFinisher ? raw : dmg}`, blocked ? V.blockedSub : veil ? (boost > 1 ? fill(V.brokenBoost, plus(boost)) : V.broken) : isFinisher ? W.finish : shielded && !pierce ? BARRIER.text.weak : boost > 1 ? W.stand(plus(boost)) : (tier === 'crit' ? W.crit : W.hit), mv.pop);
           if (isFinisher) {
             // 破盾同時擊倒：碎裂前三格播完直接倒地，不會站回來
@@ -946,14 +978,14 @@ ${PLAYERS.map((c) => `
         };
         if (heal > 0) this._later(bloom, 2600); // 招式圖沒載到也照樣回血
         this.pSprite?.play(mv.sheet, {
-          loop: false, onDone: willMega ? () => this._later(() => this._triggerMega(), 160) : heal > 0 ? bloom : null,
+          loop: false, onDone: willMega ? () => this._later(() => this._triggerMega(), 160) : heal > 0 ? bloom : sting > 0 && !isFinisher ? () => this.pSprite?.play('hurt') : null,
           // 特效和扣血跟著圖走，火球飛到、撞上去的那一格才算打中
           onFrame: mv.cast ? (i) => {
             if (mv.shot && i === mv.shot[1]) this._shoot(st.fighter, mv, lf, rf);
-            if (i === mv.shock) { for (const s of [this.pSprite, this.mSprite]) if (s) s.hold = mv.stop; this.mSprite?.overlay(st.fighter, mv.boom); }
+            if (i === mv.shock) { for (const s of [this.pSprite, this.mSprite]) if (s) s.hold = mv.stop; if (!dodged) this.mSprite?.overlay(st.fighter, mv.boom); }
             if (i === mv.cast[0]) { this.vfx?.triggerSkill(mv.vfx, lf, rf, mv.cast[1]); SFX.hit(false, false); }
             if (i === mv.hit && mv.stop && mv.shock === undefined) { for (const s of [this.pSprite, this.mSprite]) if (s) s.hold = mv.stop; if (this.pSprite) this.pSprite.mix = 0; } // 卡幀時直接停在撞擊那格，不要停在兩格淡接中間
-            if (i === mv.hit) { if (mv.burn !== false && (tier !== 'light' || isFinisher)) this.mSprite?.burn(mv.burn || 'fire', 0, 0.8); land(); if (mv.boom && mv.shock === undefined) this.mSprite?.overlay(st.fighter, mv.boom); }
+            if (i === mv.hit) { if (!dodged && mv.burn !== false && (tier !== 'light' || isFinisher)) this.mSprite?.burn(mv.burn || 'fire', 0, 0.8); land(); if (!dodged && mv.boom && mv.shock === undefined) this.mSprite?.overlay(st.fighter, mv.boom); }
           } : null,
         });
         this._later(land, mv.cast ? 1500 : isFinisher ? (mv.vfx === 'flame_dive' ? 660 : 520) : 420); // 圖沒載到也能正常結算
@@ -1139,6 +1171,8 @@ ${PLAYERS.map((c) => `
       }
       const mv = F.moves[id], sheet = mv.sheet, len = (MANIFEST?.[F.char]?.[sheet]?.dur || [1300]).reduce((a, b) => a + b, 0);
       st.lastBoss = id; st.lastMove = mv.name; st.dream = isFinisher || !D ? 0 : st.rage ? D.slowRage : D.slow;
+      // 招式的 jolt：被打中後，下一次答對不算連對。已經進化就沒有這個效果，也不提示
+      const shaken = mv.jolt && !st.megaDone && !isFinisher; if (shaken) st.jolt = id;
       this._banner(`${isFinisher ? W.special : isTimeout ? W.late : ''}${W.use(F.name, mv.name)}`, isFinisher ? 'fin-boss' : '');
       if (isFinisher) arena.classList.add('finisher-m');
       this.stageBg?.setCameraFocus(isFinisher ? 0.7 : 0.4, 0.08);
@@ -1151,7 +1185,7 @@ ${PLAYERS.map((c) => `
         SFX.hit(false, true);
         this._pop(28, 10, `-${main}`, isFinisher ? W.finish : isTimeout ? W.late : W.struck, 'boss' + (isFinisher ? ' fin' : ''));
         if (isFinisher) { this._faint(); this._koStamp('K.O.!!', 'lose'); } else if (!saved) this.pSprite?.play('hurt');
-        if (saved) this._aura();
+        if (saved) this._aura(); else if (shaken) this._later(() => this._banner(mv.jolt.line, 'sand'), 380);
         if (extra > 0) this._later(() => { this._pop(36, 32, `-${extra}`, D.text.bite, 'boss dream'); this._banner(fill(D.text.biteLine, extra), 'dream'); }, 380);
         this._updateUI();
       };

@@ -323,7 +323,7 @@ BattleCharacters.add({
     beam: { name: '破壞光線', sheet: 'beam', odds: [2, 2], hit: 5, shot: ['beam_orb', 4, 5], boom: 'beam_boom', stop: 0.07 },
   },
   // 打瞌睡：血量第一次降到 5 成以下，回血 15%、睡 1 題；快速答對直接打醒並造成 1.35 倍傷害
-  nap: { at: 0.5, heal: 0.15, bonus: 1.35, healAt: 5, text: {
+  nap: { at: 0.5, heal: 0.15, bonus: 1.35, healAt: 7, text: {
     name: '打瞌睡', sleep: '卡比獸睡著了！體力回復！', hint: '💤 快速答對：傷害 +35%', wakeTag: '破眠一擊！', wake: '趁牠睡著，狠狠打醒！', up: '卡比獸醒過來了！' } },
   ja: {
     name: 'カビゴン',

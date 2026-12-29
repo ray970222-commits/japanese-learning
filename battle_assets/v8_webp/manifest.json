@@ -2791,7 +2791,7 @@
   },
   "sleep": {
    "file": "v8_webp/snorlax_sleep.webp",
-   "frames": 7,
+   "frames": 9,
    "cols": 6,
    "rows": 2,
    "fw": 293,
@@ -2804,6 +2804,8 @@
     130,
     120,
     190,
+    110,
+    110,
     160,
     140,
     130,

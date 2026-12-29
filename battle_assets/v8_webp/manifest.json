@@ -3323,5 +3323,401 @@
    ],
    "front": 0.35
   }
+ },
+ "lucario": {
+  "idle": {
+   "file": "v8_webp/lucario_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 203,
+   "fh": 271,
+   "ox": 78,
+   "oy": 93,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    455,
+    455,
+    455,
+    455
+   ],
+   "mix": 0.035
+  },
+  "hurt": {
+   "file": "v8_webp/lucario_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 204,
+   "fh": 268,
+   "ox": 76,
+   "oy": 96,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83
+   ],
+   "mix": 0.035
+  },
+  "ko": {
+   "file": "v8_webp/lucario_ko.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 283,
+   "fh": 270,
+   "ox": 51,
+   "oy": 97,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "light": {
+   "file": "v8_webp/lucario_light.webp",
+   "frames": 8,
+   "cols": 6,
+   "rows": 2,
+   "fw": 272,
+   "fh": 268,
+   "ox": 76,
+   "oy": 96,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    60,
+    75,
+    85,
+    85,
+    75,
+    170,
+    150,
+    150
+   ],
+   "mix": 0.035
+  },
+  "med": {
+   "file": "v8_webp/lucario_med.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 291,
+   "fh": 268,
+   "ox": 54,
+   "oy": 96,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    60,
+    70,
+    75,
+    75,
+    110,
+    150,
+    110,
+    110,
+    110
+   ],
+   "mix": 0.035
+  },
+  "crit": {
+   "file": "v8_webp/lucario_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 257,
+   "fh": 268,
+   "ox": 75,
+   "oy": 96,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    45,
+    50,
+    55,
+    60,
+    85,
+    120,
+    150,
+    150,
+    150
+   ],
+   "mix": 0.035
+  },
+  "fin": {
+   "file": "v8_webp/lucario_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 257,
+   "fh": 268,
+   "ox": 75,
+   "oy": 96,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    45,
+    50,
+    55,
+    60,
+    85,
+    120,
+    150,
+    150,
+    150
+   ],
+   "mix": 0.035
+  },
+  "evolve": {
+   "file": "v8_webp/lucario_evolve.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 310,
+   "fh": 308,
+   "ox": 38,
+   "oy": 65,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "aura_sphere": {
+   "file": "v8_webp/lucario_aura_sphere.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 116,
+   "fh": 82,
+   "ox": 251,
+   "oy": 166,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    71,
+    71,
+    71,
+    71
+   ],
+   "at": [
+    309,
+    207
+   ]
+  }
+ },
+ "megalucario": {
+  "idle": {
+   "file": "v8_webp/megalucario_idle.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 229,
+   "fh": 285,
+   "ox": 65,
+   "oy": 79,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    455,
+    455,
+    455,
+    455
+   ],
+   "mix": 0.035
+  },
+  "hurt": {
+   "file": "v8_webp/megalucario_hurt.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 232,
+   "fh": 287,
+   "ox": 62,
+   "oy": 80,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83,
+    83
+   ],
+   "mix": 0.035
+  },
+  "ko": {
+   "file": "v8_webp/megalucario_ko.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 298,
+   "fh": 284,
+   "ox": 44,
+   "oy": 83,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111,
+    111
+   ],
+   "mix": 0.035
+  },
+  "light": {
+   "file": "v8_webp/megalucario_light.webp",
+   "frames": 8,
+   "cols": 6,
+   "rows": 2,
+   "fw": 294,
+   "fh": 286,
+   "ox": 61,
+   "oy": 81,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    60,
+    75,
+    85,
+    85,
+    75,
+    170,
+    150,
+    150
+   ],
+   "mix": 0.035
+  },
+  "med": {
+   "file": "v8_webp/megalucario_med.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 301,
+   "fh": 286,
+   "ox": 50,
+   "oy": 81,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    60,
+    70,
+    75,
+    75,
+    110,
+    150,
+    110,
+    110,
+    110
+   ],
+   "mix": 0.035
+  },
+  "crit": {
+   "file": "v8_webp/megalucario_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 278,
+   "fh": 284,
+   "ox": 62,
+   "oy": 81,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    45,
+    50,
+    55,
+    60,
+    85,
+    120,
+    150,
+    150,
+    150
+   ],
+   "mix": 0.035
+  },
+  "fin": {
+   "file": "v8_webp/megalucario_crit.webp",
+   "frames": 9,
+   "cols": 6,
+   "rows": 2,
+   "fw": 278,
+   "fh": 284,
+   "ox": 62,
+   "oy": 81,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    45,
+    50,
+    55,
+    60,
+    85,
+    120,
+    150,
+    150,
+    150
+   ],
+   "mix": 0.035
+  },
+  "aura_sphere": {
+   "file": "v8_webp/megalucario_aura_sphere.webp",
+   "frames": 4,
+   "cols": 4,
+   "rows": 1,
+   "fw": 151,
+   "fh": 106,
+   "ox": 244,
+   "oy": 147,
+   "cell": 384,
+   "fps": 18,
+   "dur": [
+    71,
+    71,
+    71,
+    71
+   ],
+   "at": [
+    320,
+    200
+   ]
+  }
  }
 }

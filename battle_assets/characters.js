@@ -142,7 +142,7 @@ BattleCharacters.add({
   moves: {
     claw: { name: '龍爪', sheet: 'claw', odds: [3, 2], hit: 6, stop: 0.055, dash: [90, 300, 1050, 1250], reach: 0.75 },
     // jolt：還沒進化時被打中，下一次答對不算連對
-    meteor: { name: '流星群', sheet: 'meteor', odds: [1, 3], hit: 4, shot: ['meteor_orb', 4, 5], boom: 'meteor_boom', stop: 0.07,
+    meteor: { name: '流星群', sheet: 'meteor', odds: [1, 3], hit: 6, shot: ['meteor_orb', 5, 6], boom: 'meteor_boom', stop: 0.07,
       jolt: { line: '流星群震盪！下一題答對不算連對！', screen: '震盪：下一題不算連對', wake: '連對 +0', wakeSub: '流星群震盪！' } },
   },
   ja: {
@@ -168,10 +168,10 @@ BattleCharacters.add({
     greninja: {
       name: '甲賀忍蛙', sub: 'Lv.50', icon: '🥷', power: 1, burn: 'blue',
       moves: {
-        light: { name: '水之波動', sheet: 'light', vfx: 'blue_plasma_fire', cast: [3, 650], hit: 4, shot: ['pulse_orb', 4, 5], pop: 'blue', hint: '💧 水之波動' },
-        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'azure_slash', cast: [3, 650], hit: 4, shot: ['shot', 4, 5], pop: 'blue', hint: '🌀 飛水手裡劍！' },
-        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', hit: 4, lunge: true, pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
-        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'blue_plasma_fire', hit: 5, lunge: true, pop: 'blue fin' },
+        light: { name: '水之波動', sheet: 'light', vfx: 'blue_pop', cast: [6, 650], hit: 6, stop: 0.05, shot: ['pulse_orb', 5, 6], burn: 'blue', pop: 'blue', hint: '💧 水之波動' },
+        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'blue_pop', cast: [8, 650], hit: 8, stop: 0.05, shot: ['shot', 7, 8], burn: 'blue', pop: 'blue', hint: '🌀 飛水手裡劍！' },
+        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', cast: [3, 650], hit: 7, stop: 0.06, dash: [10, 130, 640, 900], len: 960, burn: 'blue', pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
+        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'azure_slash', cast: [3, 720], hit: 7, stop: 0.07, dash: [10, 130, 640, 900], len: 970, burn: 'blue', pop: 'blue fin' },
       },
     },
     // 連對 3 題羈絆變身
@@ -179,17 +179,17 @@ BattleCharacters.add({
       evolved: true, power: 1,
       name: '小智版甲賀忍蛙', short: '小智版忍蛙', sub: '羈絆進化', icon: '🌊', burn: 'blue',
       // 水分身：變身後第一次答對時召喚，整場一次。在場時跟本體各打 1 倍；答錯時替本體擋下，然後碎掉
-      // hits／shot／breakAt 是第幾格（從 0 算），stop 是打中時停幾秒，delay 是比本體晚幾毫秒出招
+      // hits／shot／breakAt 是第幾格（從 0 算，補過中間格，順序看 asset-pipeline/poses/waterclone.json），stop 是打中時停幾秒，delay 是比本體晚幾毫秒出招
       clone: {
-        char: 'waterclone', delay: 120, hits: { light: [4], med: [4], crit: [3, 5] }, stop: { light: 0.06, med: 0.06, crit: 0.07 }, shot: { med: 4 }, breakAt: 1,
+        char: 'waterclone', delay: 120, hits: { light: [11], med: [11], crit: [10, 15] }, stop: { light: 0.06, med: 0.06, crit: 0.07 }, shot: { med: 11 }, breakAt: 0,
         name: '水分身', icon: '💧', line: '水分身！一起出招，還能擋下 1 次攻擊！', guard: '水分身擋下！', guardLine: '水分身替本體擋下攻擊！',
         ready: '水分身：下次攻擊時召喚', on: '水分身：在場', off: '水分身：已消失',
       },
       moves: {
-        light: { name: '水之波動', sheet: 'light', vfx: 'blue_plasma_fire', cast: [3, 650], hit: 4, shot: ['pulse_orb', 4, 5], pop: 'blue', hint: '💧 水之波動' },
-        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'azure_slash', cast: [3, 650], hit: 4, shot: ['shot', 4, 5], pop: 'blue', hint: '🌀 飛水手裡劍！' },
-        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', hit: 4, lunge: true, pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
-        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'blue_plasma_fire', hit: 5, lunge: true, pop: 'blue fin' },
+        light: { name: '水之波動', sheet: 'light', vfx: 'blue_pop', cast: [6, 650], hit: 6, stop: 0.05, shot: ['pulse_orb', 5, 6], burn: 'blue', pop: 'blue', hint: '💧 水之波動' },
+        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'blue_pop', cast: [8, 650], hit: 8, stop: 0.05, shot: ['shot', 7, 8], burn: 'blue', pop: 'blue', hint: '🌀 飛水手裡劍！' },
+        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', cast: [3, 650], hit: 7, stop: 0.06, dash: [10, 130, 640, 900], len: 960, burn: 'blue', pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
+        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'azure_slash', cast: [3, 720], hit: 7, stop: 0.07, dash: [10, 130, 640, 900], len: 970, burn: 'blue', pop: 'blue fin' },
       },
     },
   },

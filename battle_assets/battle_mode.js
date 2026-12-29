@@ -856,12 +856,12 @@ ${PLAYERS.map((c) => `
     }
     // 分身跟著出同一招，晚一點點打中，跳自己的傷害數字
     _cloneStrike(C, id, mv, dmg, rf, last) {
-      const s = this._clone(), hits = C.hits[id], end = hits[hits.length - 1]; let done = false;
+      const s = this._clone(), hits = C.hits[id], end = hits[hits.length - 1], body = MANIFEST?.[this.state.fighter]?.[mv.sheet]?.dur, fly = C.shot?.[id] !== undefined && mv.shot && body ? body.slice(mv.shot[1], mv.shot[2]).reduce((a, b) => a + b, 0) : 0; let done = false;
       const land = () => { if (done) return; done = true; if (dmg > 0) this._pop(63, 27, `-${dmg}`, C.name, mv.pop); };
       this._later(() => s?.play(id, { onFrame: (i) => {
         if (i === C.shot?.[id]) this._shoot(this.state.fighter, mv, document.getElementById('bmClone'), rf, undefined, 'flying2');
         if (hits.includes(i)) { s.hold = C.stop[id]; if (!last && this.mSprite) this.mSprite.hold = 0.04; SFX.hit(true, false); }
-        if (i === end) land();
+        if (i === end) { if (fly) this._later(land, fly); else land(); } // 丟出去的要飛到才算
       } }), C.delay);
       this._later(land, C.delay + 900); // 圖沒載到也照樣跳數字
     }

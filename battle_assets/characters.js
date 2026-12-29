@@ -1,0 +1,210 @@
+// 自動產生，不要直接改。請改 battle_assets/characters/ 裡的檔案，再執行 npm run build:characters
+// ==== _registry.js ====
+/**
+ * 對戰角色註冊表。每個角色一個檔案，用 BattleCharacters.add({...}) 登記。
+ * 改完任何角色檔要執行 npm run build:characters，合成網站實際載入的 battle_assets/characters.js。
+ *
+ * role：player 玩家角色／opener 第一隻 BOSS（目前是超夢）／final 最終 BOSS（登記幾隻就平均輪替）
+ * 文字預設是繁體中文；加上 ja: {...} 就會在日文網站蓋過同名欄位，沒寫 ja 的角色在日文網站維持中文。
+ */
+(function () {
+  'use strict';
+  // 全遊戲共用的基準數值。角色檔只寫倍率，改這裡全部角色一起變
+  const RULES = {
+    hp: 100, hpEvolved: 120, evolveHeal: 20, evolveCombo: 3, // 進化前、後血量上限；進化回血；連對幾題進化
+    damage: { base: { light: 12, med: 20, crit: 28, fin: 45 }, evolved: { light: 20, med: 30, crit: 40, fin: 56 } },
+    final: { hp: 200, heal: 30, hit: { wrong: 22, timeout: 28 }, rage: 1.5 }, // 最終 BOSS：血量、登場時玩家回血、答錯／時間到扣血、半血後倍率
+  };
+  const LANG = window.BATTLE_LANG === 'ja' ? 'ja' : 'zh';
+  const plain = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) o[k] = plain(o[k]) && plain(b[k]) ? merge(o[k], b[k]) : b[k]; return o; };
+  const list = [];
+
+  function add({ ja, ...raw }) {
+    const lang = LANG === 'ja' && ja ? 'ja' : 'zh', c = lang === 'ja' ? merge(raw, ja) : raw;
+    c.lang = lang;
+    if (c.role === 'player') {
+      for (const f of Object.values(c.forms)) {
+        f.lang = lang;
+        const base = RULES.damage[f.evolved ? 'evolved' : 'base'];
+        for (const [tier, mv] of Object.entries(f.moves)) mv.dmg = Math.round(base[tier] * (f.power || 1));
+      }
+    }
+    if (c.role === 'final') {
+      const R = RULES.final, k = c.hitRate || 1;
+      c.hp = Math.round(R.hp * (c.hpRate || 1)); c.heal = R.heal; c.power = R.rage * (c.rageRate || 1);
+      c.hit = { wrong: Math.round(R.hit.wrong * k), timeout: Math.round(R.hit.timeout * k) };
+    }
+    list.push(c); list.sort((a, b) => a.order - b.order);
+  }
+  window.BattleCharacters = { RULES, LANG, list, add };
+})();
+
+// ==== charizard.js ====
+// 噴火龍 → 超級噴火龍 X
+BattleCharacters.add({
+  id: 'charizard', role: 'player', order: 2, default: true, // 一開始預設選牠
+  card: { icon: '🔥', tag: '3 連擊超級進化 X', moves: '龍爪・噴射火焰・烈焰旋渦｜3 連擊變身蒼藍超級噴火龍 X！', trait: '特性（進化後）：傷害比其他角色高 35%' },
+  forms: {
+    charizard: {
+      name: '噴火龍', sub: 'Lv.55', icon: '🔥', power: 1, burn: 'fire',
+      breath: { t: 2.6, up: 1, dn: 1 },
+      moves: {
+        light: { name: '龍爪', sheet: 'dragon_claw', vfx: 'emerald_slash', lunge: true, pop: 'fire', hint: '🐉 龍爪' },
+        med:   { name: '噴射火焰', sheet: 'flamethrower', vfx: 'fire_torrent', lunge: false, pop: 'fire', hint: '🔥 噴射火焰！' },
+        crit:  { name: '大字爆炎', sheet: 'fire_blast', vfx: 'fire_spin', lunge: false, pop: 'fire', hint: '🔥 大字爆炎！' },
+        fin:   { name: '烈焰俯衝・爆炸烈焰', sheet: 'finisher', vfx: 'flame_dive', lunge: false, pop: 'fire fin' },
+      },
+    },
+    megax: {
+      evolved: true, power: 1.35, // 特性：傷害是其他進化角色的 1.35 倍
+      name: '超級噴火龍 X', sub: 'MEGA X', icon: '💎', burn: 'blue', finBar: 'fin-blue', comboClass: 'megax',
+      breath: { t: 2.6, up: 1, dn: 1 },
+      moves: {
+        light: { name: '蒼炎龍爪', sheet: 'blue_claw', vfx: 'azure_slash', lunge: true, pop: 'blue', hint: '💎 蒼炎龍爪' },
+        med:   { name: '龍之波動', sheet: 'dragon_pulse', vfx: 'blue_plasma_fire', lunge: false, pop: 'blue', hint: '🔵 龍之波動！' },
+        crit:  { name: '蒼藍閃焰衝鋒', sheet: 'flare_blitz', vfx: 'blue_plasma_fire', lunge: true, pop: 'blue', hint: '💎 蒼藍閃焰衝鋒！' },
+        fin:   { name: '終結技・蒼藍爆炸烈焰', sheet: 'finisher', vfx: 'blue_plasma_fire', lunge: false, pop: 'blue fin' },
+      },
+    },
+  },
+  evolve: { to: 'megax', sheet: 'mega_evolve', tag: 'MEGA X', at: 740, line: '💎 鑰石共鳴！噴火龍 超級進化 → 超級噴火龍 X！！', bar: 'fin-blue', pop: 'blue' },
+});
+
+// ==== darkrai.js ====
+// 達克萊伊：最終 BOSS。新 BOSS 照這份的格式寫
+BattleCharacters.add({
+  id: 'darkrai', role: 'final', order: 2, char: 'darkrai',
+  name: '達克萊伊', hpRate: 1, hitRate: 1, rageRate: 1, // 相對於 _registry.js 裡最終 BOSS 基準的倍率
+  canvas: [624, 424, 200, 40], // 光束要伸到玩家面前才需要：畫布寬、高、左邊和上面多留的空間
+  tag: ['暗黑夢魘', '噩夢領域・強化'], // 名字旁的狀態標籤：[平常, 半血後]
+  awaken: '達克萊伊展開了『噩夢領域』！攻擊大幅強化！', burst: 4, // 覺醒動畫第幾格爆發
+  koCool: 2, // 倒地第幾格起不要被火焰染成橘色（化成黑煙）
+  // 噩夢：下一題剩幾成時間（半血後）、連錯追加扣最大血量的比例
+  dream: { slow: 0.8, slowRage: 0.75, bite: 0.05, text: { screen: '噩夢 -{n}% 時間', wake: '突破噩夢！', wakeSub: '作答時間恢復正常！', bite: '夢魘侵蝕', biteLine: '暗黑夢魘發動！額外扣除 {n} HP！' } },
+  style: 'frames', big: 'void', // big：時間到、半血後第一次反擊、終結時固定用的大招
+  // 各招出現的比重 odds：[前半段, 半血後]。hit＝第幾格打中；shot＝[圖, 第幾格射出, 第幾格飛到]
+  moves: {
+    void: { name: '暗黑洞', sheet: 'void', odds: [1, 3], hit: 11, shot: ['orb', 8, 9], boom: 'boom', stop: 0.07 },
+    pulse: { name: '惡之波動', sheet: 'pulse', odds: [3, 2], hit: 4, stop: 0.055, dash: [40, 270, 560, 780], reach: 0.99 },
+    sneak: { name: '影子偷襲', sheet: 'sneak', odds: [3, 2], hit: 4, stop: 0.055, dash: [100, 330, 580, 800], reach: 0.5, slash: 'soft_impact' }, // slash：近身揮擊的特效和風聲
+  },
+});
+
+// ==== eevee.js ====
+// 伊布 → 仙子伊布
+// shot＝[圖, 第幾格射出, 第幾格飛到]；shock＝打中那一格（震動、卡幀）；hit＝扣血那一格；burn:false＝敵人身上不要有燒灼效果
+BattleCharacters.add({
+  id: 'eevee', role: 'player', order: 3,
+  card: { icon: '🦊', tag: '3 連擊進化仙子伊布', moves: '撞擊・影子球・高速星星｜3 連擊進化成仙子伊布！', trait: '特性（進化後）：落花回血，每次答對都會回血' },
+  bigCanvas: true,
+  forms: {
+    eevee: {
+      name: '伊布', sub: 'Lv.50', icon: '🦊', power: 1,
+      blend: { all: 0.035 },
+      moves: {
+        light: { name: '撞擊', sheet: 'tackle', vfx: 'tackle_puff', cast: [6, 650], hit: 6, dash: [130, 345, 430, 760], len: 1130, reach: 0.5, burn: false, pop: 'light', hint: '💨 撞擊' },
+        med:   { name: '影子球', sheet: 'ball', vfx: 'shadow_pop', cast: [10, 800], hit: 11, shock: 10, stop: 0.05, shot: ['orb', 7, 10], boom: 'ball_boom', burn: 'shadow', pop: 'boss', hint: '🟣 影子球！' },
+        crit:  { name: '高速星星', sheet: 'swift', vfx: 'star_pop', cast: [10, 800], hit: 10, shock: 10, stop: 0.055, shot: ['stars', 7, 10], boom: 'star_boom', burn: false, pop: 'crit', hint: '⭐ 高速星星！' },
+        fin:   { name: '流星雨・高速星星', sheet: 'swift', vfx: 'star_pop', cast: [10, 1100], hit: 10, shock: 10, stop: 0.06, shot: ['stars', 7, 10], boom: 'star_boom', burn: false, pop: 'crit fin' },
+      },
+    },
+    sylveon: {
+      evolved: true, power: 1,
+      name: '仙子伊布', sub: '進化', icon: '🎀',
+      blend: { all: 0.035 },
+      // 落花回血：快、中、慢答對時回復最大血量的比例；at＝動畫第幾格把血加上去
+      heal: { crit: 0.08, med: 0.05, light: 0.03, name: '落花回血', sheet: 'heal', at: 9 },
+      moves: {
+        light: { name: '優雅緞帶輕拂', sheet: 'swipe', vfx: 'ribbon_pop', cast: [5, 700], hit: 6, dash: [120, 330, 505, 850], len: 1265, reach: 0.42, burn: false, pop: 'fairy', hint: '🎀 優雅緞帶輕拂' },
+        med:   { name: '月亮之力・月華星落', sheet: 'moon', vfx: 'moon_pop', cast: [10, 850], hit: 11, shock: 10, stop: 0.05, shot: ['orb', 7, 10], boom: 'moon_boom', burn: false, pop: 'fairy', hint: '🌙 月亮之力！' },
+        crit:  { name: '妖精落花風暴・華麗緞帶舞', sheet: 'petal', vfx: 'petal_pop', cast: [10, 900], hit: 11, shock: 10, stop: 0.055, shot: ['flow', 8, 10], boom: 'petal_boom', burn: false, pop: 'fairy', hint: '🌸 妖精落花風暴！' },
+        fin:   { name: '極光花海・妖精落花風暴', sheet: 'petal', vfx: 'petal_pop', cast: [10, 1200], hit: 11, shock: 10, stop: 0.06, shot: ['flow', 8, 10], boom: 'petal_boom', burn: false, pop: 'fairy fin' },
+      },
+    },
+  },
+  evolve: { to: 'sylveon', sheet: 'evolve', from: 'sylveon', tag: '仙子伊布', stamp: 'mega sun fairy', gain: '進化！', popAt: [22, 12], brief: 1, skill: 'fairy_bloom', flash: 4, at: 1500, line: '🎀 進化石共鳴！伊布 進化 → 仙子伊布！！', bar: 'fin-fairy', pop: 'fairy' },
+});
+
+// ==== mewtwo.js ====
+// 超夢：每場固定的第一隻 BOSS
+BattleCharacters.add({
+  id: 'mewtwo', role: 'opener', order: 1, char: 'mewtwo',
+  name: '超夢', hp: 130, hit: { wrong: 22, timeout: 26 },
+  breath: { t: 2.6, up: 0.2, dn: 0.8, deep: 4, dt: 3.4 }, // 平常手不舉起來，第 4 次才握拳深呼吸
+  blend: { to: { barrier: 0.05, break: 0.05 }, from: { break: 0.08 } },
+  strikes: {
+    wrong: { name: '波導彈', sheet: 'psychic', vfx: 'shadow_orb' },
+    timeout: { name: '精神強念', sheet: 'psychic', vfx: 'psychic_telekinesis' },
+    finisher: { name: '精神擊破', sheet: 'finisher', vfx: 'mind_crush' },
+  },
+  icons: { fin: '🔮 ', timeout: '⏰ ' },
+  // 念力屏障：整場一次。at 剩幾成血開盾、hits 中慢速要打幾下、weak 中慢速傷害倍率、backlash 快速破盾的額外傷害
+  barrier: {
+    at: 0.5, hits: 2, weak: 0.5, backlash: 10,
+    pose: { intact: 'guard', cracked: 'crack' }, shield: 'shield', ownShield: ['guard', 'crack', 'barrier', 'break', 'ko'], // ownShield：圖裡已經畫了盾的動作
+    text: {
+      open: '超夢展開了念力屏障！快速答題可直接貫穿破盾！', intact: '屏障 2/2', cracked: '裂紋 1/2', weak: '屏障！傷害減半',
+      crack: '念力屏障出現裂痕！再 1 擊破盾，快速答題可直接貫穿！', broken: '念力屏障碎裂了！', backlash: '念力屏障擊碎！反噬傷害 -{n} HP！', backlashTag: '反噬',
+    },
+  },
+});
+
+// ==== mimikyu.js ====
+// 謎擬Q：最終 BOSS。hits＝幾毫秒後打中；dash＝[開始衝, 到玩家面前, 開始退, 回到原位]
+BattleCharacters.add({
+  id: 'mimikyu', role: 'final', order: 1, char: 'finalboss',
+  name: '謎擬Q', hpRate: 1, hitRate: 1, rageRate: 1,
+  breath: { t: 2.6, up: 1, dn: 1 },
+  awaken: '謎擬Q生氣了！攻擊力上升！',
+  // 偽裝：擋下第一擊，快、中速才打得破，固定扣 dmg；答太慢打不破也不扣血
+  veil: { dmg: 20, sheet: 'disguise', text: { slow: '⚠️ 太慢，打不破偽裝', blocked: '沒打破！', blockedSub: '答得太慢', broken: '偽裝被打破了！', brokenBoost: '破偽裝！傷害 +{n}%' } },
+  style: 'timed', // 用毫秒對時的舊寫法。新 BOSS 請照達克萊伊，用第幾格對時
+  picks: ['claw', 'rough', 'sneak'], onTimeout: 'swords', onFinish: 'finisher',
+  moves: {
+    claw: { name: '暗影爪', sheet: 'claw', vfx: 'shadow_slash', burn: 'shadow', hits: [330], dash: [60, 240, 620, 900], len: 1000 },
+    rough: { name: '嬉鬧', sheet: 'rough', vfx: 'soft_impact', hits: [470, 830, 1180], dash: [210, 420, 1420, 1900], len: 2250, reach: 0.12 },
+    sneak: { name: '影子偷襲', sheet: 'sneak', vfx: 'shadow_slash', burn: 'shadow', hits: [1340], dash: [650, 960, 1620, 1850], len: 1900 },
+    swords: { name: '劍舞・暗影爪', sheet: 'swords', vfx: 'shadow_slash', burn: 'shadow', then: 'claw', wait: 1120, hits: [1450], dash: [1180, 1360, 1740, 2020], len: 2150 },
+    // 斬殺技：打擊點跟著第 13、14 格走，不用計時器
+    finisher: { name: '巨影裂爪', sheet: 'finisher', hits: [], dash: [620, 1190, 1720, 2250], len: 2300, reach: 0.36 },
+  },
+});
+
+// ==== pikachu.js ====
+// 皮卡丘 → 噴火龍 Y 披風
+BattleCharacters.add({
+  id: 'pikachu', role: 'player', order: 1,
+  card: { icon: '⚡', tag: '3 連擊進化 Y', moves: '電光一閃・電球・十萬伏特｜3 連擊變身噴火龍 Y 披風！', trait: '特性（進化後）：主角光環，每隻 BOSS 可撐住 1 次致命傷，剩 1 HP 時攻擊 +50%' },
+  bigCanvas: true, // 進化後的圖比較大
+  forms: {
+    pikachu: {
+      name: '皮卡丘', sub: 'Lv.50', icon: '⚡', power: 1,
+      breath: { t: 2.2, up: 1, dn: 0.3, deep: 4 }, // 平常 1→2→4，第 4 次才瞇眼
+      moves: {
+        light: { name: '電光一閃', sheet: 'quick_attack', vfx: 'speed_dash', lunge: true, pop: 'light', hint: '💨 電光一閃' },
+        med:   { name: '電球', sheet: 'electro_ball', vfx: 'electric_orb', lunge: false, pop: 'crit', hint: '🟡 電球！' },
+        crit:  { name: '十萬伏特', sheet: 'thunderbolt', vfx: 'electric_bolt', lunge: false, pop: 'crit', hint: '⚡ 十萬伏特！' },
+        fin:   { name: '超載雷雲・十萬伏特', sheet: 'finisher', vfx: 'thunder_storm', lunge: false, pop: 'crit fin' },
+      },
+    },
+    // 噴火龍 Y 披風型態。hit＝第幾格打中（從 0 算）；cast＝[第幾格放特效, 特效毫秒]
+    pikay: {
+      evolved: true, power: 1,
+      name: '皮卡丘・噴火龍 Y', short: '皮卡丘 Y', sub: 'MEGA Y', icon: '🔥', burn: 'fire',
+      breath: { t: 2, up: 1, dn: 1 },
+      blend: { all: 0.03, to: { stand: 0.08, hurt: 0.01 } }, // 收招已經補過中間格
+      // 主角光環：每隻 BOSS 可以撐住幾次；剩 1 HP 時的傷害倍率；marks＝第幾格著地、發光、喊台詞
+      endure: { times: 1, lastStand: 1.5, name: '主角光環', icon: '⚡', sheet: 'aura', marks: { thud: 2, charge: 5, say: 7 }, line: '主角光環發動！皮卡丘撐住了，剩下 1 HP！' },
+      // 第 4 格肚皮著地；超夢的念力會先把人舉起再摔下，從往前撲那格接，才不會像落地兩次
+      ko: { thud: 3, lifted: 2 },
+      moves: {
+        light: { name: '強化衝撞', sheet: 'tackle', vfx: 'heat_tackle', cast: [9, 700], hit: 9, stop: 0.05, dash: [190, 560, 710, 950], len: 1255, pop: 'light', hint: '💨 強化衝撞' },
+        med:   { name: '日輪烈焰電球', sheet: 'orb', vfx: 'solar_orb', cast: [8, 720], hit: 11, boom: 'boom', pop: 'fire', hint: '☀️ 日輪烈焰電球！' },
+        crit:  { name: '噴火龍 Y 虛影・爆炸烈焰電擊', sheet: 'strong', tall: 1260, vfx: 'fire_beam', cast: [8, 1000], hit: 12, pop: 'fire', hint: '🔥 噴火龍 Y 虛影！' },
+        fin:   { name: '極焰電神雷鳴', sheet: 'strong', tall: 1260, vfx: 'flame_dive', cast: [7, 1000], hit: 12, pop: 'fire fin' },
+      },
+    },
+  },
+  evolve: { to: 'pikay', pre: 'stand', sheet: 'evolve', from: 'pikay', tag: 'MEGA Y', flash: 4, at: 1500, line: '🔥 進化石共鳴！皮卡丘 進化 → 噴火龍 Y 披風型態！！', bar: 'fin', pop: 'fire' },
+});

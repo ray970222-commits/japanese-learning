@@ -1672,23 +1672,17 @@
  "darkrai": {
   "idle": {
    "file": "v8_webp/darkrai_idle.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
-   "fw": 300,
-   "fh": 312,
-   "ox": 82,
-   "oy": 45,
+   "frames": 32,
+   "cols": 8,
+   "rows": 4,
+   "fw": 324,
+   "fh": 322,
+   "ox": 72,
+   "oy": 35,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    420,
-    260,
-    420,
-    260
-   ],
+   "fps": 11,
    "cyc": 1,
-   "mix": 0.09,
+   "sway": 1,
    "float": 3
   },
   "awaken": {
@@ -1918,23 +1912,17 @@
   },
   "rage": {
    "file": "v8_webp/darkrai_idle.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
-   "fw": 300,
-   "fh": 312,
-   "ox": 82,
-   "oy": 45,
+   "frames": 32,
+   "cols": 8,
+   "rows": 4,
+   "fw": 324,
+   "fh": 322,
+   "ox": 72,
+   "oy": 35,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    420,
-    260,
-    420,
-    260
-   ],
+   "fps": 11,
    "cyc": 1,
-   "mix": 0.09,
+   "sway": 1,
    "float": 3
   }
  }

@@ -51,7 +51,7 @@
   const maxHp = (st) => (st.megaDone && !st.megaPending ? P_MAX_MEGA : P_MAX);
   const guardsOf = (id) => Math.max(0, ...Object.values(PLAYER[id].forms).map((f) => f.endure?.times || 0));
   const auraOf = (st) => FIGHTERS[st.fighter].endure;
-  const lastStand = (st) => auraOf(st) && st.pHp === 1;
+  const lastStand = (st) => auraOf(st)?.lastStand && st.pHp === 1; // 沒寫 lastStand 的角色只撐住、不加攻擊
 
   const ARENA_LABELS = [
     ['volcano', '🌋 火山'],

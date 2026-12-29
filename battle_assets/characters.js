@@ -319,8 +319,8 @@ BattleCharacters.add({
   tag: ['貪睡', '熟睡中'],
   style: 'frames', big: 'beam',
   moves: {
-    slam: { name: '泰山壓頂', sheet: 'slam', odds: [3, 3], hit: 5, stop: 0.06, dash: [100, 480, 620, 900], reach: 0.6 },
-    beam: { name: '破壞光線', sheet: 'beam', odds: [2, 2], hit: 4, shot: ['beam_orb', 4, 5], boom: 'beam_boom', stop: 0.07 },
+    slam: { name: '泰山壓頂', sheet: 'slam', odds: [3, 3], hit: 5, stop: 0.06, dash: [150, 520, 900, 1220], reach: 0.6 },
+    beam: { name: '破壞光線', sheet: 'beam', odds: [2, 2], hit: 5, shot: ['beam_orb', 4, 5], boom: 'beam_boom', stop: 0.07 },
   },
   // 打瞌睡：血量第一次降到 5 成以下，回血 15%、睡 1 題；快速答對直接打醒並造成 1.35 倍傷害
   nap: { at: 0.5, heal: 0.15, bonus: 1.35, healAt: 5, text: {

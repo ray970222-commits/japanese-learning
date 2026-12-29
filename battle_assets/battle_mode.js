@@ -312,23 +312,24 @@
     mega() { [330, 440, 554, 659, 880].forEach((f, i) => tone('triangle', f, f * 1.04, 0.24, 0.1, i * 0.1)); },
   };
 
-  // 左上角進化石裡的能量：外圈沿著環慢慢流，球裡的液體輕輕起伏。跟著角色的畫面更新一起畫，每秒最多 30 次
-  // 座標是 mega_gem.webp 一格 192×192 裡的位置；arc＝這一階段外圈亮到幾度；surf＝液面 [x, y]
-  const GEM = { cx: 95.5, ring: [51.5, 64.5], ball: 43.5, turn: 11, stages: {
-    1: { arc: 116, wave: 4, surf: [[52, 112], [61, 117], [97, 125], [119, 101], [140, 78]] },
-    2: { arc: 236, wave: 4, surf: [[52, 99], [77, 107], [101, 109], [125, 95], [140, 78]] },
-    3: { arc: 360, glow: 0.4 },
+  // 左上角進化石裡的能量：外圈沿著環慢慢流，球裡的液體輕輕起伏，標誌固定不動。跟著角色的畫面更新一起畫，每秒最多 30 次
+  // 座標是 mega_gem.webp 一格 192×192 裡的位置；arc＝這一階段外圈亮到幾度；surf＝液面 [x, y]；speed＝液體快慢
+  // mega_gem_flow.webp 是把標誌和液體拆開的圖（tools/gem_flow.mjs 產生），每格 88×88，對應 (52, 52) 開始的範圍
+  const GEM = { cx: 95.5, ring: [51.5, 64.5], ball: 43.5, turn: 13.75, back: 17.5, speed: 0.8, stages: {
+    1: { arc: 119, wave: 3.2, surf: [[52, 112], [61, 117], [97, 125], [119, 101], [140, 78]] },
+    2: { arc: 238.5, wave: 3.2, surf: [[52, 99], [77, 107], [101, 109], [125, 95], [140, 78]] },
+    3: { arc: 360, glow: 0.32 },
   } };
   class GemFlow {
     constructor(el) {
       this.el = el; this.t = 0; this.wait = 0; this.n = 0; this.fade = 0;
       if (!el || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
       const cv = document.createElement('canvas'); cv.width = cv.height = 192; el.appendChild(cv);
-      this.ctx = cv.getContext('2d'); this.img = new Image(); this.img.src = ASSET_BASE + 'v8_webp/mega_gem.webp';
+      this.ctx = cv.getContext('2d'); [this.img, this.flow] = ['mega_gem', 'mega_gem_flow'].map((f) => { const i = new Image(); i.src = `${ASSET_BASE}v8_webp/${f}.webp`; return i; });
     }
     step(dt) {
       this.t += dt; this.wait += dt;
-      if (!this.ctx || !this.img.complete || !this.img.naturalWidth || this.wait < 0.028) return;
+      if (!this.ctx || this.wait < 0.028 || [this.img, this.flow].some((i) => !i.complete || !i.naturalWidth)) return;
       const c = this.ctx, n = +this.el.dataset.n || 0, S = GEM.stages[n], { cx, ring, ball } = GEM, R = Math.PI / 180;
       if (n !== this.n) { this.n = n; this.fade = 0; c.clearRect(0, 0, 192, 192); }
       this.fade = Math.min(1, this.fade + this.wait * 3); this.wait = 0;
@@ -340,17 +341,22 @@
       if (S.arc < 360) { c.arc(cx, cx, ring[1], -87 * R, (S.arc - 90) * R); c.arc(cx, cx, ring[0], (S.arc - 90) * R, -87 * R, true); } else { c.arc(cx, cx, ring[1], 0, 7); c.moveTo(cx + ring[0], cx); c.arc(cx, cx, ring[0], 0, 7, true); }
       c.clip(); spin(this.t * 360 / GEM.turn); c.restore();
       c.save(); c.globalAlpha = this.fade; c.beginPath(); c.arc(cx, cx, ball, 0, 7); c.clip();
-      if (S.surf) { // 球：一直條一直條畫，液面上下推、上下兩端不動，所以不會斷開
-        const top = 56, end = 140; let k = 0;
+      if (S.surf) { // 球：一直條一直條畫，只推液面和它上面 18 以內的地方，再上面的標誌和反光都不動
+        const end = 140, t = this.t * GEM.speed; let k = 0;
+        c.drawImage(this.flow, (n - 1) * 88, 0, 88, 88, 52, 52, 88, 88);
         for (let x = 52; x < 140; x += 4) {
           while (k < S.surf.length - 2 && x > S.surf[k + 1][0]) k++;
           const [ax, ay] = S.surf[k], [bx, by] = S.surf[k + 1], y = Math.round(ay + (by - ay) * Math.min(1, Math.max(0, (x - ax) / (bx - ax))));
-          const to = y + S.wave * (0.65 * Math.sin(x * 0.075 - this.t * 2.4) + 0.35 * Math.sin(x * 0.13 + this.t * 1.7));
-          c.drawImage(this.img, n * 192 + x, top, 4, y - top, x, top, 4, to - top); c.drawImage(this.img, n * 192 + x, y, 4, end - y, x, to, 4, end - to);
+          const to = y + S.wave * (0.65 * Math.sin(x * 0.075 - t * 2.4) + 0.35 * Math.sin(x * 0.13 + t * 1.7));
+          const u = (n - 1) * 88 + x - 52, top = Math.max(56, y - 18);
+          c.drawImage(this.flow, u, top - 52, 4, y - top, x, top, 4, to - top); c.drawImage(this.flow, u, y - 52, 4, end - y, x, to, 4, end - to);
         }
+        c.drawImage(this.flow, (n + 1) * 88, 0, 88, 88, 52, 52, 88, 88); // 標誌蓋在液體上，不跟著晃
       } else { // 集滿：球裡加一圈反方向的流光
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = this.fade * S.glow; c.beginPath(); c.arc(cx, cx, ball, 0, 7); c.moveTo(cx + 34, cx); c.arc(cx, cx, 34, 0, 7, true); c.clip();
-        spin(-this.t * 360 / 14, ball / ring[1]);
+        c.save(); c.globalAlpha = this.fade * S.glow; spin(-this.t * 360 / GEM.back, ball / ring[1]); c.restore();
+        const soft = c.createRadialGradient(cx, cx, 35, cx, cx, 41); soft.addColorStop(0, 'transparent'); soft.addColorStop(1, '#000');
+        c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.fillStyle = soft; c.fillRect(48, 48, 95, 95); // 內緣淡出，看不出交界
+        c.globalCompositeOperation = 'destination-out'; c.drawImage(this.flow, 352, 0, 88, 88, 52, 52, 88, 88); // 流光不掃過標誌
       }
       c.restore();
     }

@@ -723,7 +723,7 @@ ${PLAYERS.map((c) => `
       if (bt) { bt.hidden = !tag; if (tag) { bt.textContent = tag[st.rage ? 1 : 0]; bt.classList.toggle('on', st.rage); } }
       document.getElementById('bmRightF')?.classList.toggle(this.final.glow || 'night', !!tag && this.mSprite?.rest === 'rage');
       document.getElementById('bmRightF')?.classList.toggle('gone', !!tag === false && st.stage === 2 && !!this.final.tag);
-      this._dreamUI();
+      this._dreamUI(); this._joltUI();
       const tr = document.getElementById('bmTrait');
       if (tr) {
         const aura = auraOf(st), W = words(f);
@@ -741,6 +741,14 @@ ${PLAYERS.map((c) => `
       const d = this.state?.pHp > 0 && this.state.dream, el = document.getElementById('bmDream');
       if (el) { el.hidden = !d; if (d) el.innerHTML = `<b>${fill(this.final.dream.text.screen, Math.round((1 - d) * 100))}</b>`; }
       document.querySelector('.bm-timer')?.classList.toggle('dream', !!d);
+    }
+    // 震盪狀態：畫面上方標出下一次答對不算連對
+    _joltUI() {
+      const st = this.state, old = document.getElementById('bmJolt'), on = st?.jolt && st.pHp > 0;
+      if (!on) { old?.remove(); return; }
+      if (old) return;
+      const el = document.createElement('div'); el.id = 'bmJolt'; el.className = 'bm-jolt'; el.textContent = this.final.moves[st.jolt].jolt.screen;
+      document.getElementById('bmArena')?.appendChild(el);
     }
     // 玩家倒下。進化後用進化型態自己的倒地圖
     _faint() {
@@ -816,7 +824,9 @@ ${PLAYERS.map((c) => `
 
       if (ok) {
         const woke = !!st.dream; st.dream = 0; this._dreamUI();
-        st.combo++; this._gem();
+        const J = st.jolt && this.final.moves[st.jolt].jolt; if (J) { delete st.jolt; this._joltUI(); } else st.combo++;
+        this._gem();
+        if (J) this._later(() => this._pop(50, 13, J.wake, J.wakeSub, 'sand'), 350);
         if (woke) this._later(() => this._pop(30, 34, this.final.dream.text.wake, this.final.dream.text.wakeSub, 'heal'), 350);
         const tier = this.ratio > 0.66 ? 'crit' : this.ratio > 0.33 ? 'med' : 'light';
         const f = FIGHTERS[st.fighter], W = words(f), V = this.final.veil?.text;
@@ -872,7 +882,7 @@ ${PLAYERS.map((c) => `
           const crash = broke && loadSheet(OPENER.char, 'break')?.ready;
           if (broke && !crash) this._shatter(broke === 'pierce'); // 破盾圖還沒載到時的備用碎片
           if (dodged) { // 閃到一旁再回來，不播受傷
-            this._pop(80, 21, 'MISS', E.text.tag, 'sand'); this._banner(E.text.line, 'sand');
+            this._pop(80, 21, 'MISS', E.text.tag, 'sand'); if (!J) this._banner(E.text.line, 'sand');
             rf.animate?.([{ translate: '0px 0px', opacity: 1 }, { translate: '16px 0px', opacity: 0.35, offset: 0.3 }, { translate: '16px 0px', opacity: 0.35, offset: 0.6 }, { translate: '0px 0px', opacity: 1 }], { duration: 520, easing: 'ease-in-out' });
             this._updateUI(); return;
           }
@@ -931,7 +941,6 @@ ${PLAYERS.map((c) => `
         this._later(() => { arena.classList.remove('finisher-p'); this.stageBg?.setCameraFocus(0, 0); }, isFinisher ? 1500 : 1100);
         return { moveName: mv.name, ended: this.isBattleEnded() };
       } else {
-        this.hadCombo = st.megaDone ? 0 : st.combo; // 這題之前累積的進化進度
         st.combo = 0; this._gem();
         if (st.stage === 2) return this._finalStrike(isTimeout, arena, lf, rf);
         const O = OPENER, W = words(O), { dmg, isFinisher, saved } = this._takeHit(O.hit[isTimeout ? 'timeout' : 'wrong']);
@@ -1111,9 +1120,8 @@ ${PLAYERS.map((c) => `
       }
       const mv = F.moves[id], sheet = mv.sheet, len = (MANIFEST?.[F.char]?.[sheet]?.dur || [1300]).reduce((a, b) => a + b, 0);
       st.lastBoss = id; st.lastMove = mv.name; st.dream = isFinisher || !D ? 0 : st.rage ? D.slowRage : D.slow;
-      // 招式的 drop：打中時再扣幾層連對（最低 0），已經進化就不影響。答錯本來就會先歸零
-      const shaken = mv.drop && !st.megaDone && !isFinisher && this.hadCombo > 0;
-      if (mv.drop && !st.megaDone) { st.combo = Math.max(0, st.combo - mv.drop); this._gem(); }
+      // 招式的 jolt：被打中後，下一次答對不算連對。已經進化就沒有這個效果，也不提示
+      const shaken = mv.jolt && !st.megaDone && !isFinisher; if (shaken) st.jolt = id;
       this._banner(`${isFinisher ? W.special : isTimeout ? W.late : ''}${W.use(F.name, mv.name)}`, isFinisher ? 'fin-boss' : '');
       if (isFinisher) arena.classList.add('finisher-m');
       this.stageBg?.setCameraFocus(isFinisher ? 0.7 : 0.4, 0.08);
@@ -1126,7 +1134,7 @@ ${PLAYERS.map((c) => `
         SFX.hit(false, true);
         this._pop(28, 10, `-${main}`, isFinisher ? W.finish : isTimeout ? W.late : W.struck, 'boss' + (isFinisher ? ' fin' : ''));
         if (isFinisher) { this._faint(); this._koStamp('K.O.!!', 'lose'); } else if (!saved) this.pSprite?.play('hurt');
-        if (saved) this._aura(); else if (shaken) this._later(() => this._banner(mv.dropLine, 'sand'), 380);
+        if (saved) this._aura(); else if (shaken) this._later(() => this._banner(mv.jolt.line, 'sand'), 380);
         if (extra > 0) this._later(() => { this._pop(36, 32, `-${extra}`, D.text.bite, 'boss dream'); this._banner(fill(D.text.biteLine, extra), 'dream'); }, 380);
         this._updateUI();
       };

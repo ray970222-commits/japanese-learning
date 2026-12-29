@@ -141,8 +141,9 @@ BattleCharacters.add({
   style: 'frames', big: 'meteor',
   moves: {
     claw: { name: '龍爪', sheet: 'claw', odds: [3, 2], hit: 4, stop: 0.055, dash: [100, 480, 650, 1250], reach: 0.75 },
-    // drop：打中時扣幾層連對進度
-    meteor: { name: '流星群', sheet: 'meteor', odds: [1, 3], hit: 4, shot: ['meteor_orb', 4, 5], boom: 'meteor_boom', stop: 0.07, drop: 1, dropLine: '流星群的衝擊震落了連對進度！' },
+    // jolt：還沒進化時被打中，下一次答對不算連對
+    meteor: { name: '流星群', sheet: 'meteor', odds: [1, 3], hit: 4, shot: ['meteor_orb', 4, 5], boom: 'meteor_boom', stop: 0.07,
+      jolt: { line: '流星群震盪！下一題答對不算連對！', screen: '震盪：下一題不算連對', wake: '連對 +0', wakeSub: '流星群震盪！' } },
   },
   ja: {
     name: 'ガブリアス',
@@ -152,7 +153,7 @@ BattleCharacters.add({
     evade: { text: { tag: 'すながくれ！', line: 'ガブリアスは こうげきを かわした！れんぞくは つづく！', slow: '🌪 すながくれで よけられるかも！' } },
     moves: {
       claw: { name: 'ドラゴンクロー' },
-      meteor: { name: 'りゅうせいぐん', dropLine: 'りゅうせいぐんの しょうげきで れんぞくが とぎれた！' },
+      meteor: { name: 'りゅうせいぐん', jolt: { line: 'つぎの せいかいは れんぞくに ならない！', screen: 'つぎは れんぞくに ならない', wake: 'れんぞく +0', wakeSub: 'りゅうせいぐんの えいきょう！' } },
     },
   },
 });

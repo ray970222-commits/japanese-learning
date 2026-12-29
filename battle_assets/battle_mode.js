@@ -477,6 +477,7 @@ ${PLAYERS.map((c) => `
     startSession(kind) {
       this.destroy(); this.asking = null;
       if (!this.prefs.enabled) { this.state = null; return; }
+      setTimeout(getAudio, 60); // 先啟動音效，第一次打中才不會頓一下
       // 每一場隨機換場地，不會連續兩場一樣
       const others = ARENA_LABELS.map(([id]) => id).filter((id) => id !== this.scene);
       this.scene = others[Math.floor(Math.random() * others.length)];

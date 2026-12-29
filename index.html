@@ -586,7 +586,7 @@ function qans(q,ok,n,late){Q.a=true;const F=Q.fight&&BQ(),bm=F&&F.onAnswer(ok,!!
   if(t=='order')h=`<button class="say" data-a="qo/${k.at(-1)}">${ja(k[2].join('')+'。')}<span class="t">${k[3]}</span></button>`;
   if(t=='kana')h=`<p>平假名 ${kja(k)}　片假名 ${kja(kk(k))}</p>`+(chosen?`<p>你選的是 ${kja(q.m==1?kk(chosen):chosen)}。</p>`:'')+(KJ[k]||KJ[k+'_w']?`<div class="qt"><button class="btn" data-a="kana/${k}">聽發音</button></div>`:'');
   if(F){const end=F.isBattleEnded(),bt=F.between;
-    F.showResult(`<div>${ok?bt?'打倒超夢了':'答對了':late?'時間到':'答錯了'}<span>解說在下面</span></div><button class="btn main" id="nx">${end?'看結果':bt?'迎戰最終 BOSS':'下一題'}</button>`);
+    F.showResult(`<div>${ok?bt?`打倒${F.foe.name}了`:'答對了':late?'時間到':'答錯了'}<span>解說在下面</span></div><button class="btn main" id="nx">${end?'看結果':bt?'迎戰最終 BOSS':'下一題'}</button>`);
     $('qr').innerHTML=`<div class="rs ${ok?'yes':'no'}"><h3>${ok?bm?.moveName?`答對了！使出「${bm.moveName}」`:'答對了':late?'時間到':'答錯了'}</h3>${h}</div>`;
     $('nx').onclick=()=>{++tok;au.pause();mark(null);Q.i++;if(end){Q.n0=Q.i;qend(true)}else qdraw();scrollTo(0,0)};$('nx').focus({preventScroll:true});scrollTo(0,0)}
   else{const last=Q.i+1>=Q.l.length;

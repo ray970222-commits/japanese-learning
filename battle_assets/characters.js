@@ -322,7 +322,7 @@ BattleCharacters.add({
   awaken: '吼吼鯨洩掉水壓！反擊變弱了！', burst: 3,
   style: 'frames', big: 'spout',
   moves: {
-    slam: { name: '重磅衝撞', sheet: 'slam', odds: [3, 2], hit: 5, stop: 0.06, dash: [300, 500, 650, 900], reach: 0.8, slash: 'heavy_hit' },
+    slam: { name: '重磅衝撞', sheet: 'slam', odds: [3, 2], hit: 5, stop: 0.06, dash: [250, 480, 860, 1120], reach: 0.8, slash: 'soft_impact' },
     spout: { name: '噴水', sheet: 'spout', odds: [1, 3], hit: 5, shot: ['spout_orb', 4, 5], boom: 'spout_boom', stop: 0.06 },
   },
   ja: {

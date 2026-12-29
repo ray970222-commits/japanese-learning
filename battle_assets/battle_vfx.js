@@ -49,6 +49,7 @@
     petal_pop: ['#ffdbe8', '#6a4660'],
     moon_pop: ['#ffd9ee', '#453a68'],
     ribbon_pop: ['#ffe6f0', '#7a6476'],
+    blue_pop: ['#b4dcff', '#2a3c6c'],
     fairy_bloom: ['#ffd6e8', '#5e4668'],
     transform_burst: ['#b9d6ff', '#1c1a44'],
     psychic_telekinesis: ['#ecd0ff', '#3c2a66'],
@@ -1193,6 +1194,7 @@ void main() {
     petal_pop(ctx) { this._softPop(ctx, ['#ff8fb8', '#ffc4da', '#ffffff'], '#ff8fc0', 16, 7, 0.75); },
     moon_pop(ctx) { this._softPop(ctx, ['#ff9ed0', '#ffe0f0', '#ffffff'], '#ff9ed8', 12, 7, 0.4); },
     ribbon_pop(ctx) { this._softPop(ctx, ['#ff9ec2', '#ffe0ec', '#ffffff'], '#ffa8cc', 8, 3); },
+    blue_pop(ctx) { this._softPop(ctx, ['#1e8bff', '#7ad8ff', '#f0fbff'], '#38bdf8', 14, 7); }, // 水和波導：打到時的藍色水花
     tackle_puff(ctx) {
       const { aim, S } = ctx, tk = aim.k; this._softPop(ctx, ['#ffe27a', '#ffffff'], '#fff0b0', 7, 3);
       for (let i = 0; i < 3; i++) this._puff(aim.cx + spread(aim.radius * 1.4), aim.floor, tk, '#e2d6c6', { vx: sign() * rand(50, 160) * tk, vy: rand(-40, -10) * tk, size: rand(10, 18) * tk, grow: rand(14, 28) * tk, alpha: 0.5, life: S * rand(0.35, 0.55), front: false });

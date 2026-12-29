@@ -142,7 +142,7 @@ BattleCharacters.add({
   moves: {
     claw: { name: '龍爪', sheet: 'claw', odds: [3, 2], hit: 4, stop: 0.055, dash: [100, 480, 650, 1250], reach: 0.75 },
     // jolt：還沒進化時被打中，下一次答對不算連對
-    meteor: { name: '流星群', sheet: 'meteor', odds: [1, 3], hit: 4, shot: ['meteor_orb', 4, 5], boom: 'meteor_boom', stop: 0.07,
+    meteor: { name: '流星群', sheet: 'meteor', odds: [1, 3], hit: 6, shot: ['meteor_orb', 5, 6], boom: 'meteor_boom', stop: 0.07,
       jolt: { line: '流星群震盪！下一題答對不算連對！', screen: '震盪：下一題不算連對', wake: '連對 +0', wakeSub: '流星群震盪！' } },
   },
   ja: {
@@ -168,10 +168,10 @@ BattleCharacters.add({
     greninja: {
       name: '甲賀忍蛙', sub: 'Lv.50', icon: '🥷', power: 1, burn: 'blue',
       moves: {
-        light: { name: '水之波動', sheet: 'light', vfx: 'blue_plasma_fire', cast: [3, 650], hit: 4, shot: ['pulse_orb', 4, 5], pop: 'blue', hint: '💧 水之波動' },
-        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'azure_slash', cast: [3, 650], hit: 4, shot: ['shot', 4, 5], pop: 'blue', hint: '🌀 飛水手裡劍！' },
-        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', hit: 4, lunge: true, pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
-        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'blue_plasma_fire', hit: 5, lunge: true, pop: 'blue fin' },
+        light: { name: '水之波動', sheet: 'light', vfx: 'blue_pop', cast: [6, 650], hit: 6, stop: 0.05, shot: ['pulse_orb', 5, 6], burn: 'blue', pop: 'blue', hint: '💧 水之波動' },
+        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'blue_pop', cast: [6, 650], hit: 6, stop: 0.05, shot: ['shot', 5, 6], burn: 'blue', pop: 'blue', hint: '🌀 飛水手裡劍！' },
+        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', cast: [3, 650], hit: 5, stop: 0.06, lunge: true, burn: 'blue', pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
+        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'azure_slash', cast: [2, 900], hit: 5, stop: 0.07, lunge: true, burn: 'blue', pop: 'blue fin' },
       },
     },
     // 連對 3 題羈絆變身
@@ -186,10 +186,10 @@ BattleCharacters.add({
         ready: '水分身：下次攻擊時召喚', on: '水分身：在場', off: '水分身：已消失',
       },
       moves: {
-        light: { name: '水之波動', sheet: 'light', vfx: 'blue_plasma_fire', cast: [3, 650], hit: 4, shot: ['pulse_orb', 4, 5], pop: 'blue', hint: '💧 水之波動' },
-        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'azure_slash', cast: [3, 650], hit: 4, shot: ['shot', 4, 5], pop: 'blue', hint: '🌀 飛水手裡劍！' },
-        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', hit: 4, lunge: true, pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
-        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'blue_plasma_fire', hit: 5, lunge: true, pop: 'blue fin' },
+        light: { name: '水之波動', sheet: 'light', vfx: 'blue_pop', cast: [6, 650], hit: 6, stop: 0.05, shot: ['pulse_orb', 5, 6], burn: 'blue', pop: 'blue', hint: '💧 水之波動' },
+        med:   { name: '飛水手裡劍', sheet: 'med', vfx: 'blue_pop', cast: [6, 650], hit: 6, stop: 0.05, shot: ['shot', 5, 6], burn: 'blue', pop: 'blue', hint: '🌀 飛水手裡劍！' },
+        crit:  { name: '電光一閃・水刀雙斬', sheet: 'crit', vfx: 'azure_slash', cast: [3, 650], hit: 5, stop: 0.06, lunge: true, burn: 'blue', pop: 'blue', hint: '⚡ 電光一閃・水刀雙斬！' },
+        fin:   { name: '羈絆終結・水刃亂舞', sheet: 'crit', vfx: 'azure_slash', cast: [2, 900], hit: 5, stop: 0.07, lunge: true, burn: 'blue', pop: 'blue fin' },
       },
     },
   },

@@ -66,24 +66,26 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 321,
-   "fh": 289,
-   "ox": 20,
-   "oy": 72,
+   "fw": 298,
+   "fh": 242,
+   "ox": 32,
+   "oy": 124,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/pikachu_ko.webp",
    "frames": 35,
    "cols": 6,
    "rows": 6,
-   "fw": 350,
-   "fh": 236,
-   "ox": 33,
+   "fw": 343,
+   "fh": 235,
+   "ox": 37,
    "oy": 121,
    "cell": 384,
-   "fps": 24
+   "fps": 24,
+   "tween": 1
   }
  },
  "charizard": {
@@ -165,24 +167,26 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 346,
-   "fh": 309,
-   "ox": 15,
-   "oy": 61,
+   "fw": 325,
+   "fh": 265,
+   "ox": 41,
+   "oy": 114,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/charizard_ko.webp",
    "frames": 35,
    "cols": 6,
    "rows": 6,
-   "fw": 332,
-   "fh": 267,
-   "ox": 52,
-   "oy": 109,
+   "fw": 333,
+   "fh": 269,
+   "ox": 55,
+   "oy": 110,
    "cell": 384,
-   "fps": 24
+   "fps": 24,
+   "tween": 1
   }
  },
  "megax": {
@@ -252,24 +256,26 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 341,
-   "fh": 337,
-   "ox": 16,
-   "oy": 35,
+   "fw": 359,
+   "fh": 284,
+   "ox": 15,
+   "oy": 96,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/megax_ko.webp",
    "frames": 35,
    "cols": 6,
    "rows": 6,
-   "fw": 332,
-   "fh": 273,
-   "ox": 52,
-   "oy": 108,
+   "fw": 337,
+   "fh": 268,
+   "ox": 54,
+   "oy": 113,
    "cell": 384,
-   "fps": 24
+   "fps": 24,
+   "tween": 1
   }
  },
  "mewtwo": {
@@ -315,12 +321,13 @@
    "frames": 32,
    "cols": 8,
    "rows": 4,
-   "fw": 327,
-   "fh": 346,
-   "ox": 45,
-   "oy": 30,
+   "fw": 272,
+   "fh": 295,
+   "ox": 110,
+   "oy": 77,
    "cell": 384,
-   "fps": 34
+   "fps": 34,
+   "tween": 1
   },
   "ko": {
    "file": "v8_webp/mewtwo_ko.webp",
@@ -328,11 +335,12 @@
    "cols": 6,
    "rows": 6,
    "fw": 350,
-   "fh": 305,
-   "ox": 4,
-   "oy": 77,
+   "fh": 303,
+   "ox": 3,
+   "oy": 78,
    "cell": 384,
-   "fps": 24
+   "fps": 24,
+   "tween": 1
   },
   "barrier": {
    "file": "v8_webp/mewtwo_barrier.webp",
@@ -360,49 +368,31 @@
   },
   "guard": {
    "file": "v8_webp/mewtwo_guard.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
+   "frames": 28,
+   "cols": 7,
+   "rows": 4,
    "fw": 323,
    "fh": 330,
    "ox": 43,
    "oy": 54,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    550,
-    600,
-    450,
-    450
-   ],
+   "fps": 10,
    "cyc": 1,
-   "mix": 0.18
+   "sway": 1
   },
   "crack": {
    "file": "v8_webp/mewtwo_crack.webp",
-   "frames": 10,
-   "cols": 4,
-   "rows": 3,
+   "frames": 28,
+   "cols": 7,
+   "rows": 4,
    "fw": 324,
    "fh": 330,
    "ox": 43,
    "oy": 54,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    380,
-    650
-   ],
+   "fps": 10,
    "cyc": 1,
-   "mix": 0.25
+   "sway": 1
   },
   "shield": {
    "file": "v8_webp/mewtwo_shield.webp",
@@ -1121,23 +1111,17 @@
  "eevee": {
   "idle": {
    "file": "v8_webp/eevee_idle.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
-   "fw": 232,
-   "fh": 251,
-   "ox": 59,
-   "oy": 112,
+   "frames": 24,
+   "cols": 6,
+   "rows": 4,
+   "fw": 250,
+   "fh": 263,
+   "ox": 49,
+   "oy": 100,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    190,
-    190,
-    190,
-    190
-   ],
+   "fps": 12,
    "cyc": 1,
-   "mix": 0.05
+   "sway": 1
   },
   "swift": {
    "file": "v8_webp/eevee_swift.webp",
@@ -1370,21 +1354,17 @@
  "sylveon": {
   "idle": {
    "file": "v8_webp/sylveon_idle.webp",
-   "frames": 2,
-   "cols": 2,
-   "rows": 1,
-   "fw": 209,
-   "fh": 251,
-   "ox": 81,
-   "oy": 112,
+   "frames": 28,
+   "cols": 7,
+   "rows": 4,
+   "fw": 229,
+   "fh": 261,
+   "ox": 69,
+   "oy": 102,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    1000,
-    1000
-   ],
+   "fps": 12,
    "cyc": 1,
-   "mix": 0.3
+   "sway": 1
   },
   "hurt": {
    "file": "v8_webp/sylveon_hurt.webp",
@@ -1672,23 +1652,17 @@
  "darkrai": {
   "idle": {
    "file": "v8_webp/darkrai_idle.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
-   "fw": 300,
-   "fh": 312,
-   "ox": 82,
-   "oy": 45,
+   "frames": 32,
+   "cols": 8,
+   "rows": 4,
+   "fw": 324,
+   "fh": 322,
+   "ox": 72,
+   "oy": 35,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    420,
-    260,
-    420,
-    260
-   ],
+   "fps": 11,
    "cyc": 1,
-   "mix": 0.09,
+   "sway": 1,
    "float": 3
   },
   "awaken": {
@@ -1918,23 +1892,17 @@
   },
   "rage": {
    "file": "v8_webp/darkrai_idle.webp",
-   "frames": 4,
-   "cols": 4,
-   "rows": 1,
-   "fw": 300,
-   "fh": 312,
-   "ox": 82,
-   "oy": 45,
+   "frames": 32,
+   "cols": 8,
+   "rows": 4,
+   "fw": 324,
+   "fh": 322,
+   "ox": 72,
+   "oy": 35,
    "cell": 384,
-   "fps": 18,
-   "dur": [
-    420,
-    260,
-    420,
-    260
-   ],
+   "fps": 11,
    "cyc": 1,
-   "mix": 0.09,
+   "sway": 1,
    "float": 3
   }
  }

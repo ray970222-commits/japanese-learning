@@ -1073,7 +1073,7 @@ ${PLAYERS.map((c) => `
         else if (i === 14) dark?.classList.remove('on');
       };
     }
-    // 用「第幾格」對時的反擊（style: 'frames'）。有 dream 的 BOSS 會留下噩夢；噩夢中又答錯，再多扣一段
+    // 用「第幾格」對時的反擊（style: 'frames'）。有 dream 的 BOSS 會留下噩夢（寫了 dream.only 就只有那一招會）；噩夢中又答錯，再多扣一段
     _frameStrike(isTimeout, arena, lf, rf) {
       const st = this.state, F = this.final, W = words(F), D = F.dream, raw = Math.round(F.hit[isTimeout ? 'timeout' : 'wrong'] * (st.rage ? F.power : 1));
       const bite = D && st.dream ? Math.round(maxHp(st) * D.bite) : 0;
@@ -1087,7 +1087,7 @@ ${PLAYERS.map((c) => `
         let r = Math.random() * pool.reduce((a, k) => a + w(k), 0); id = pool.find((k) => (r -= w(k)) < 0) || pool[0];
       }
       const mv = F.moves[id], sheet = mv.sheet, len = (MANIFEST?.[F.char]?.[sheet]?.dur || [1300]).reduce((a, b) => a + b, 0);
-      st.lastBoss = id; st.lastMove = mv.name; st.dream = isFinisher || !D ? 0 : st.rage ? D.slowRage : D.slow;
+      st.lastBoss = id; st.lastMove = mv.name; st.dream = isFinisher || !D || (D.only && D.only !== id) ? 0 : st.rage ? D.slowRage : D.slow;
       this._banner(`${isFinisher ? W.special : isTimeout ? W.late : ''}${W.use(F.name, mv.name)}`, isFinisher ? 'fin-boss' : '');
       if (isFinisher) arena.classList.add('finisher-m');
       this.stageBg?.setCameraFocus(isFinisher ? 0.7 : 0.4, 0.08);

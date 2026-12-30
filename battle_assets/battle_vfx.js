@@ -43,6 +43,7 @@
     solar_flare: ['#ffe2b0', '#6b3a3c'],
     solar_orb: ['#ffe2b0', '#6b3a3c'],
     heat_tackle: ['#ffffff', '#8a7f7a'],
+    blue_tackle: ['#b4dcff', '#2a3c6c'],
     star_pop: ['#fff0b8', '#5a5270'],
     shadow_pop: ['#dcc0ff', '#3a2c60'],
     tackle_puff: ['#ffffff', '#8a7f7a'],
@@ -53,6 +54,12 @@
     fairy_bloom: ['#ffd6e8', '#5e4668'],
     moon_bloom: ['#fff3c4', '#4a4a78'],
     roar_pop: ['#efe6ff', '#4a4668'],
+    moon_rise: ['#fff6d6', '#39406e'],
+    moon_full: ['#fff6d6', '#2c3464'],
+    moon_eclipse: ['#ffe6c0', '#241a48'],
+    petal_drift: ['#ffe6f0', '#8a6c84'],
+    petal_storm: ['#ffdbe8', '#8a6486'],
+    petal_sea: ['#ffdbe8', '#7a62a0'],
     transform_burst: ['#b9d6ff', '#1c1a44'],
     psychic_telekinesis: ['#ecd0ff', '#3c2a66'],
     volt_rush: ['#fff0b8', '#4a5088'],
@@ -491,7 +498,7 @@ void main() {
       const target = targetEl ? this._measure(targetEl) : null;
       const S = durationMs / 1000;
       this._startEnvironment(skillId, caster, target, S);
-      cast.call(this, { caster, target, aim: target || this._virtualTarget(caster), targetEl, S });
+      cast.call(this, { caster, target, aim: target || this._virtualTarget(caster), targetEl, casterEl, S });
       if (!this.active) {
         this.active = true;
         this.lastTime = performance.now();
@@ -525,7 +532,7 @@ void main() {
     _reset() {
       this.flames = []; this.bolts = []; this.ribbons = []; this.rings = [];
       this.stars = []; this.bits = []; this.puffs = []; this.rocks = [];
-      this.flares = []; this.emitters = []; this.tasks = []; this.animations = [];
+      this.flares = []; this.scenery = []; this.emitters = []; this.tasks = []; this.animations = [];
       this.whiteout = 0; this.env = null; this.clock = 0; this.lastTime = 0; this.active = false;
     }
     _createLayer(tag, className) {
@@ -554,14 +561,15 @@ void main() {
       return { ...caster, cx };
     }
     _startEnvironment(skillId, caster, target, S) {
-      const [light, dark] = ENVIRONMENT[skillId];
+      if (this.env?.hold > this.clock) return; // 月光、落花的景還在，打中的小特效不要把光線蓋掉
+      const [light, dark] = ENVIRONMENT[skillId], aura = /^(moon_(rise|full|eclipse)|petal_(drift|storm|sea))$/.test(skillId);
       const spot = (at) => `radial-gradient(circle ${Math.round(at.radius * 3.6)}px at ${at.cx}px ${at.cy}px, ${light}, transparent)`;
       const layers = target ? [spot(caster), spot(target)] : [spot(caster)];
       this.envOverlay.style.background = `${layers.join(', ')}, ${dark}`;
       const awaken = skillId === 'transform_burst';
       this.env = {
-        start: this.clock, S, level: this.env ? this.env.level : 0,
-        curve: (p) => (awaken
+        start: this.clock, S, level: this.env ? this.env.level : 0, hold: aura ? this.clock + S * 0.8 : 0,
+        curve: (p) => (aura ? 0.9 * ramp(p, 0, 0.14) * (1 - ramp(p, 0.78, 1)) : awaken
           ? (p < 0.45 ? ramp(p, 0, 0.14) : 0.6 * (1 - ramp(p, 0.72, 1)))
           : (0.6 * ramp(p, 0, CHARGE) + 0.4 * ramp(p, HIT - 0.04, HIT + 0.03)) * (1 - ramp(p, RELEASE, 1))),
       };
@@ -626,6 +634,149 @@ void main() {
         const a = rand(angle[0], angle[1]), v = rand(speed[0], speed[1]) * k;
         this._bit({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gravity: gravity * k, drag: 2.4, size: rand(size[0], size[1]) * k, color: pick(colors), life: rand(life[0], life[1]), ...rest });
       }
+    }
+    /* 月亮、落花這些「整場的景」：每個項目自己畫自己，t 是 0～1 的進度 */
+    _scene(life, draw, delay = 0) { this.scenery.push({ age: 0, delay, life, draw }); }
+    _drawScenery(dt) {
+      this.scenery = this._advance(this.scenery, dt);
+      for (const s of this.scenery) if (!(s.delay > 0)) s.draw(s.age / s.life, dt);
+      this.frontCtx.globalAlpha = 1; this.backCtx.globalAlpha = 1;
+    }
+    _once(key, size, paint) {
+      let c = this.sprites.get(key); if (c) return c;
+      c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d'), size); this.sprites.set(key, c); return c;
+    }
+    // 月亮：球面打光＋月海＋隕石坑，只算一次
+    _moonSprite() {
+      return this._once('moon', 192, (ctx, N) => {
+        const img = ctx.createImageData(N, N), h = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+        const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v); };
+        const fbm = (x, y) => noise(x, y) * 0.5 + noise(x * 2.1, y * 2.1) * 0.27 + noise(x * 4.3, y * 4.3) * 0.15 + noise(x * 9, y * 9) * 0.08;
+        const pits = Array.from({ length: 26 }, (_, i) => { const a = h(i, 3) * TAU, d = Math.sqrt(h(i, 7)) * 0.86; return [Math.cos(a) * d, Math.sin(a) * d, 0.035 + h(i, 11) ** 3 * 0.13]; });
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const u = (x + 0.5) / N * 2.04 - 1.02, v = (y + 0.5) / N * 2.04 - 1.02, d = Math.hypot(u, v), edge = clamp01((1 - d) * N * 0.5); if (!edge) continue;
+          const z = Math.sqrt(Math.max(0, 1 - d * d)), sea = ramp(fbm(u * 1.7 + 5.2, v * 1.7 + 1.3), 0.44, 0.62);
+          let lit = 0.9 + 0.16 * z - 0.1 * (u * 0.7 + v * 0.7) - sea * 0.17 + (fbm(u * 6 + 9, v * 6) - 0.5) * 0.14;
+          for (const [px, py, pr] of pits) { const q = Math.hypot(u - px, v - py) / pr; if (q < 1.25) lit += (q < 0.85 ? -0.07 : 0.06 * (1 - Math.abs(q - 1) / 0.25)) + (q < 1 ? ((u - px) + (v - py)) / pr * 0.05 : 0); }
+          const c = clamp01(lit); img.data.set([Math.min(255, 268 * c), Math.min(255, 250 * c), 26 + 176 * c, edge * 255], (y * N + x) * 4);
+        }
+        ctx.putImageData(img, 0, 0);
+      });
+    }
+    _beamSprite() { // 梯形光束：左右和上下都慢慢淡出，沒有直邊
+      return this._once('beam', 128, (ctx, N) => {
+        const img = ctx.createImageData(N, N);
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = (y + 0.5) / N, u = Math.abs((x + 0.5) / N * 2 - 1) / lerp(0.3, 1, v), k = Math.max(0, 1 - u * u); img.data.set([255, lerp(246, 226, v), lerp(204, 214, v), 255 * k * k * lerp(0.95, 0.5, v) * (1 - ramp(v, 0.72, 1))], (y * N + x) * 4); }
+        ctx.putImageData(img, 0, 0);
+      });
+    }
+    // 月亮掛在頭頂，跟著本體走；eclipse＝第幾秒全蝕（終結技）
+    _moon({ casterEl, caster, S }, { size = 0.36, eclipse = 0, motes = 20, light = 1 } = {}) {
+      const R = caster.radius * size, y0 = Math.max(this.height * 0.17 + R, caster.cy - caster.radius * 0.98), m = { x: caster.cx, floor: caster.floor };
+      const dots = Array.from({ length: Math.round(motes * this.density) }, () => ({ at: rand(0.02, 0.62), a: rand(-1, 1), s: rand(0.05, 0.12), v: rand(0.3, 0.46), w: rand(0, TAU), front: Math.random() > 0.45 }));
+      const rays = [-0.95, -0.5, -0.08, 0.36, 0.85].map((a, i) => ({ a, w: [0.24, 0.42, 0.6, 0.38, 0.28][i], ph: i * 1.9 }));
+      this._scene(S, (t, dt) => {
+        const show = ramp(t, 0, 0.12) * (1 - ramp(t, 0.8, 1)), time = t * S, B = this.backCtx, F = this.frontCtx, r = caster.radius;
+        const stage = this.stage.getBoundingClientRect(), box = casterEl.getBoundingClientRect(), z = stage.width / this.stage.offsetWidth || 1;
+        m.x = lerp(m.x, Math.min(this.width * 0.52, (box.left - stage.left + box.width / 2) / z), Math.min(1, dt * 11));
+        const y = y0 + R * 1.1 * (1 - easeOut(t / 0.16)), gone = eclipse ? ramp(time, eclipse * 0.3, eclipse) * (1 - ramp(time, eclipse + 0.55, eclipse + 1)) : 0;
+        const glow = (ctx, x, gy, w, h, color, a) => { ctx.globalAlpha = clamp01(a * show); ctx.drawImage(this._glowSprite(color), x - w / 2, gy - h / 2, w, h); };
+        const beam = (ctx, a, w, alpha) => { // 從月亮往下灑、越下面越寬的柔邊光
+          const x1 = m.x + a * R * 0.5, x2 = m.x + a * r * 0.95, h = m.floor + r * 0.1 - y, half = w * r * 0.75;
+          ctx.save(); ctx.globalAlpha = clamp01(alpha * show * (1 - gone * 0.55)); ctx.transform(1, 0, (x2 - x1) / h, 1, x1, y); ctx.drawImage(this._beamSprite(), -half, 0, half * 2, h); ctx.restore();
+        };
+        glow(F, m.x, y, R * 7.5, R * 7.5, '#ffd76a', 0.42 * light * (1 - gone)); glow(F, m.x, y, R * 3.6, R * 3.6, '#fff0b8', 0.75 * (1 - gone));
+        if (gone) { glow(F, m.x, y, R * 8, R * 8, '#8a4af0', 0.6 * gone); glow(F, m.x, y, R * 4.4, R * 4.4, '#ff8a4a', 0.8 * gone); }
+        for (const q of rays) { const a = (0.46 + 0.16 * Math.sin(time * 2.6 + q.ph)) * light; beam(B, q.a, q.w, a); beam(F, q.a, q.w, a * 0.45); }
+        glow(B, m.x, m.floor, r * 3.1, r * 0.8, '#ffeeb0', 0.9 * light);
+        if (gone > 0.02) for (let i = 0; i < 18; i++) { // 全蝕時的日冕：長短不一的柔光絲
+          const a = i / 18 * TAU + 0.2, len = R * (1.7 + 0.6 * Math.sin(i * 2.7) + 0.2 * Math.sin(time * 5 + i)), wide = 0.13, g = F.createRadialGradient(m.x, y, R * 0.95, m.x, y, len);
+          g.addColorStop(0, i % 2 ? 'rgba(214,186,255,.85)' : 'rgba(255,226,170,.9)'); g.addColorStop(1, 'rgba(160,110,255,0)');
+          F.globalAlpha = 0.75 * gone * show; F.fillStyle = g; F.beginPath(); F.moveTo(m.x + Math.cos(a - wide) * R * 0.96, y + Math.sin(a - wide) * R * 0.96); F.lineTo(m.x + Math.cos(a) * len, y + Math.sin(a) * len); F.lineTo(m.x + Math.cos(a + wide) * R * 0.96, y + Math.sin(a + wide) * R * 0.96); F.fill();
+        }
+        F.globalAlpha = show; F.drawImage(this._moonSprite(), m.x - R * 1.02, y - R * 1.02, R * 2.04, R * 2.04);
+        if (eclipse) { // 地球的影子滑過去，全蝕時只剩一圈發亮的邊
+          const slide = lerp(2.3, 0, ramp(time, eclipse * 0.25, eclipse)) - 2.3 * ramp(time, eclipse + 0.55, eclipse + 1), cx = m.x + slide * R;
+          F.save(); F.beginPath(); F.arc(m.x, y, R, 0, TAU); F.clip();
+          F.globalAlpha = 0.55 * gone * show; F.fillStyle = '#c24a1a'; F.fillRect(m.x - R, y - R, R * 2, R * 2);
+          const g = F.createRadialGradient(cx - R * 0.25, y - R * 0.25, R * 0.1, cx, y, R * 1.06); g.addColorStop(0, 'rgba(58,18,52,.97)'); g.addColorStop(0.7, 'rgba(24,8,34,.98)'); g.addColorStop(0.9, 'rgba(20,6,30,.96)'); g.addColorStop(1, 'rgba(120,40,30,0)');
+          F.globalAlpha = show; F.fillStyle = g; F.fillRect(m.x - R, y - R, R * 2, R * 2); F.restore();
+          for (const [w, color, k] of [[0.2, '#ff9a4a', 0.35], [0.09, '#ffd98a', 0.8], [0.035, '#ffffff', 1]]) { F.globalAlpha = gone * show * k; F.strokeStyle = color; F.lineWidth = R * w; F.beginPath(); F.arc(m.x, y, R, 0, TAU); F.stroke(); }
+          const flash = ramp(time, eclipse - 0.08, eclipse + 0.02) * (1 - ramp(time, eclipse + 0.1, eclipse + 0.5)); if (flash) { glow(F, m.x + R * 0.71, y - R * 0.71, R * 2.6, R * 2.6, '#ffffff', flash); } // 鑽石環
+        }
+        for (const d of dots) { // 跟著月光慢慢落下的光點
+          const p = (time - d.at * S) / (S * d.v); if (p <= 0 || p >= 1) continue;
+          const ctx = d.front ? F : B, px = m.x + d.a * lerp(R * 0.8, r * 0.95, p) + Math.sin(time * 3 + d.w) * r * 0.06, py = lerp(y + R * 0.6, m.floor, p ** 1.15), a = Math.sin(Math.PI * p) ** 0.5 * (0.65 + 0.35 * Math.sin(time * 9 + d.w)), q = r * d.s;
+          glow(ctx, px, py, q * 3.4, q * 3.4, '#ffe27a', a * 0.9); ctx.globalAlpha = a * show; ctx.fillStyle = '#fffdf0'; ctx.beginPath(); ctx.moveTo(px, py - q); ctx.lineTo(px + q * 0.2, py - q * 0.2); ctx.lineTo(px + q * 0.62, py); ctx.lineTo(px + q * 0.2, py + q * 0.2); ctx.lineTo(px, py + q); ctx.lineTo(px - q * 0.2, py + q * 0.2); ctx.lineTo(px - q * 0.62, py); ctx.lineTo(px - q * 0.2, py - q * 0.2); ctx.fill();
+        }
+      });
+    }
+    _petalSprite(i) { // 0～2 花瓣，3 整朵花
+      return this._once('petal' + i, 64, (ctx) => {
+        const petal = (a, b, c) => { const g = ctx.createLinearGradient(0, 28, 0, -28); g.addColorStop(0, a); g.addColorStop(0.55, b); g.addColorStop(1, c); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 28); ctx.bezierCurveTo(-24, 12, -21, -20, -6, -27); ctx.quadraticCurveTo(-2, -24, 0, -18); ctx.quadraticCurveTo(2, -24, 6, -27); ctx.bezierCurveTo(21, -20, 24, 12, 0, 28); ctx.fill(); ctx.strokeStyle = 'rgba(214,72,130,.32)'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-1, 20); ctx.quadraticCurveTo(-8, 0, -6, -16); ctx.stroke(); };
+        ctx.translate(32, 32);
+        if (i < 3) petal(...[['#f0629c', '#ff9cc4', '#ffd9e8'], ['#ff86b4', '#ffc0d9', '#fff2f7'], ['#e2558f', '#ff86b6', '#ffc4dc']][i]);
+        else { for (let n = 0; n < 5; n++) { ctx.save(); ctx.rotate(n * TAU / 5); ctx.translate(0, -15); ctx.scale(0.56, 0.56); petal('#f0629c', '#ffb0d0', '#fff0f6'); ctx.restore(); } ctx.fillStyle = '#ffe27a'; for (let n = 0; n < 7; n++) { const a = n * TAU / 7, d = n ? 4.5 : 0; ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, 2, 0, TAU); ctx.fill(); } }
+      });
+    }
+    // 落花：花瓣像真的一樣左右飄、翻面，落地後停一下再淡掉。gust＝第幾秒起風往對手吹，orbit＝先繞著本體轉的片數
+    _petalFall({ caster, aim, S }, { count, gust = 0, orbit = 0, flowers = 0, wide = 1 }) {
+      const { cx, cy, radius: r, floor } = caster, dir = Math.sign(aim.cx - cx) || 1, n = Math.round(count * this.density), H = this.height, span = lerp(r * 2.4, this.width * 0.95, wide), left = wide >= 1 ? this.width * 0.01 : cx - r * 1.1;
+      const list = Array.from({ length: n }, (_, i) => {
+        const z = Math.random();
+        return { z, ring: i < orbit * this.density, kind: i < flowers ? 3 : i % 3, size: r * lerp(0.075, 0.15, z) * (i < flowers ? 1.35 : 1), x: left + (i * 0.618 % 1) * span, y: rand(-0.55, 0.45) * H, wait: rand(0, 0.12) * S, ph: rand(0, TAU), fq: rand(2.6, 4.4), rot: rand(0, TAU), vr: rand(-2, 2), flip: rand(0, TAU), vf: rand(3, 6.5) * sign(), vx: 0, vy: 0, ground: floor + lerp(-0.12, 0.22, z) * r, down: 0, seen: 0, f: 0, lag: rand(0, 0.14), a0: i / Math.max(1, orbit) * TAU, spin: rand(0.85, 1.15), front: false };
+      });
+      this._scene(S, (t, dt) => {
+        const time = t * S, wind = gust ? ramp(time, gust - 0.1, gust + 0.05) * (1 - ramp(time, gust + 0.35, gust + 0.8)) : 0, fade = 1 - ramp(t, 0.82, 1);
+        for (const p of list) {
+          if (time < p.wait) continue;
+          if (p.ring && time < gust + p.lag) { // 繞著本體往上捲
+            const q = clamp01((time - p.wait) / (gust + p.lag - p.wait)), a = p.a0 + easeOut(q, 1.4) * 5.6 * p.spin, w = r * lerp(1.15, 0.8, q), nx = cx + Math.cos(a) * w, ny = floor - r * lerp(0.1, 1.5, q * (0.4 + p.z * 0.6)) + Math.sin(a) * w * 0.28;
+            if (p.seen && dt > 0) { p.vx = (nx - p.x) / dt * 0.3; p.vy = (ny - p.y) / dt * 0.3; } p.x = nx; p.y = ny; p.front = Math.sin(a) > 0; p.seen = Math.min(1, p.seen + dt * 7);
+          } else if (!p.down) {
+            p.ph += p.fq * dt; const fall = r * lerp(0.85, 1.4, p.z), gx = wind * r * lerp(4.4, 7.6, p.z) * dir, k = Math.min(1, dt * (wind > 0.1 ? 7 : 4));
+            p.vx += (gx + Math.cos(p.ph) * r * 0.62 + dir * r * 0.14 - p.vx) * k; p.vy += (fall * (1 + 0.55 * Math.sin(p.ph * 2)) * (1 - wind * 0.75) - p.vy) * k; p.x += p.vx * dt; p.y += p.vy * dt; p.seen = Math.min(1, p.seen + dt * 5);
+            if (!p.ring) p.front = p.z > 0.62; if (p.y >= p.ground) { p.y = p.ground; p.down = 0.001; }
+          } else { p.down += dt; p.vx *= 1 - Math.min(1, 5 * dt); p.x += (p.vx + wind * r * 1.4 * dir) * dt; }
+          const still = p.down ? 0 : 1; p.flip += p.vf * (1 + wind * 1.6) * dt * still; p.rot += (p.vr + p.vx / r * 0.7) * dt * still;
+          const near = (Math.abs(p.x - aim.cx) < aim.radius * 0.8 && Math.abs(p.y - aim.cy) < aim.radius) || (Math.abs(p.x - cx) < r * 0.75 && p.y < cy + r * 0.45 && p.y > cy - r * 1.1), /* 不蓋住兩邊的臉和身體 */ face = p.down ? 0.34 : lerp(0.2, 1, Math.abs(Math.cos(p.flip))), alpha = p.seen * fade * (p.down ? 1 - ramp(p.down, 0.5, 1.1) : 1) * lerp(0.72, 1, p.z);
+          p.f += Math.max(-dt * 8, Math.min(dt * 8, (p.front && !near ? 1 : 0) - p.f)); // 前後層用淡入淡出交換，不會一格就跳過去
+          for (const [ctx, k] of [[this.backCtx, 1 - p.f], [this.frontCtx, p.f]]) { if (alpha * k <= 0.01) continue;
+          ctx.save(); ctx.globalAlpha = alpha * k; ctx.translate(p.x, p.y); if (p.down) ctx.scale(1, face); ctx.rotate(p.rot); if (!p.down) ctx.scale(1, face); ctx.drawImage(this._petalSprite(p.kind), -p.size, -p.size, p.size * 2, p.size * 2); ctx.restore(); }
+        }
+      });
+    }
+    // 極光花海：上面三層極光，地上的花從本體一路開到對手腳邊
+    _aurora(S) {
+      const w = this.width, h = this.height, C = [['255,140,196', 0.05], ['150,205,255', 1.7], ['200,150,255', 3.1]];
+      const N = 64, M = 48, small = this._once('aurora', N, () => {}); // 先畫成小圖再放大：柔順沒有條紋，也省電
+      this._scene(S, (t) => {
+        const show = ramp(t, 0, 0.2) * (1 - ramp(t, 0.7, 1)), s = small.getContext('2d'); s.clearRect(0, 0, N, N);
+        C.forEach(([rgb, ph], i) => { for (let n = 0; n < N; n++) {
+          const u = n / N, top = M * (0.06 + i * 0.07 + Math.sin(u * 5 + ph + t * 3) * 0.08), len = M * (0.55 + 0.18 * Math.sin(u * 9 + ph * 2 + t * 4)), a = 0.62 * show * (0.55 + 0.45 * Math.sin(u * 14 + ph * 3 - t * 5));
+          const g = s.createLinearGradient(0, top, 0, top + len); g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(0.35, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); s.fillStyle = g; s.fillRect(n, top, 1, len);
+        } });
+        this.backCtx.globalAlpha = 1; this.backCtx.drawImage(small, 0, 0, N, M, 0, 0, w, h * 0.68);
+      });
+    }
+    _flowerSea({ caster, aim, S }, reach) {
+      const { cx, radius: r, floor } = caster, n = Math.round(26 * this.density), list = Array.from({ length: n }, (_, i) => { const u = i / (n - 1), d = rand(-0.16, 0.3); return { x: lerp(cx - r * 0.9, aim.cx + aim.radius * 0.7, u) + spread(r * 0.12), y: floor + d * r, d, s: r * lerp(0.13, 0.22, (d + 0.16) / 0.46), at: 0.1 + u * (reach - 0.1), rot: rand(0, TAU) }; }).sort((a, b) => a.d - b.d);
+      this._scene(S, (t) => {
+        const time = t * S, ctx = this.backCtx, fade = 1 - ramp(t, 0.78, 1);
+        for (const f of list) {
+          const p = clamp01((time - f.at) / 0.28); if (!p) continue; const grow = 1 + 1.9 * (p - 1) ** 3 + 0.9 * (p - 1) ** 2;
+          ctx.save(); ctx.globalAlpha = 0.5 * fade * p; ctx.drawImage(this._glowSprite('#ff8fc0'), f.x - f.s * 2, f.y - f.s * 0.9, f.s * 4, f.s * 1.8);
+          ctx.globalAlpha = fade; ctx.translate(f.x, f.y); ctx.scale(1, 0.52); ctx.rotate(f.rot + (1 - p) * 1.4); ctx.drawImage(this._petalSprite(3), -f.s * grow, -f.s * grow, f.s * 2 * grow, f.s * 2 * grow); ctx.restore();
+        }
+      });
+    }
+    _tackle({ caster, aim, targetEl, S }, C, spark = C[1]) {
+      const { cx: tx, cy: ty, radius: tr, k: tk } = aim, x = tx - Math.sign(tx - caster.cx || 1) * tr * 0.35, y = ty + tr * 0.2;
+      this._shake(6, caster.k); this._hit(targetEl);
+      this._flare(caster.cx, caster.cy, caster.radius * 3, caster.radius * 3, C[0], 0.55, 0, S * 0.4);
+      this._star(x, y, tr * 0.6, S * 0.2, { alpha: 0.85, colors: [...C, '#ffffff'], points: 12, front: true });
+      this._burstBits(x, y, 12, tk, [C[0], spark, C[2]], { speed: [140, 460], life: [0.25, 0.55] });
+      for (let i = 0; i < 5; i++) this._puff(tx + spread(tr * 1.6), aim.floor, tk, '#e2d6c6', { vx: sign() * rand(60, 220) * tk, vy: rand(-50, -12) * tk, size: rand(12, 22) * tk, grow: rand(18, 36) * tk, alpha: 0.6, life: S * rand(0.35, 0.55), front: i === 0 });
     }
     _softPop({ aim, targetEl, S }, colors, glow, count, shake, petals = 0) {
       const { cx, cy, radius: r, k, floor } = aim;
@@ -714,10 +865,10 @@ void main() {
       this.lastTime = now; this.clock += dt;
       this._tuneQuality(elapsed); this._runTasks(); this._runEmitters();
       [this.backCtx, this.frontCtx].forEach((ctx) => { ctx.globalAlpha = 1; ctx.clearRect(0, 0, this.width, this.height); ctx.lineJoin = 'round'; ctx.lineCap = 'butt'; });
-      this._drawFlares(dt); this._drawStars(dt, false); this._drawBits(dt); this._drawFlames(dt);
+      this._drawScenery(dt); this._drawFlares(dt); this._drawStars(dt, false); this._drawBits(dt); this._drawFlames(dt);
       this._drawRings(dt); this._drawRocks(dt); this._drawRibbons(dt); this._drawStars(dt, true);
       this._drawBolts(dt); this._drawPuffs(dt); this._drawWhiteout(dt); this._updateEnvironment(dt);
-      const lists = [this.tasks, this.emitters, this.flames, this.bolts, this.ribbons, this.rings, this.stars, this.bits, this.puffs, this.rocks, this.flares];
+      const lists = [this.tasks, this.emitters, this.flames, this.bolts, this.ribbons, this.rings, this.stars, this.bits, this.puffs, this.rocks, this.flares, this.scenery];
       if (this.env || this.whiteout > 0 || lists.some((list) => list.length)) this._frame = requestAnimationFrame(this._loop);
       else this.active = false;
     }
@@ -1182,14 +1333,8 @@ void main() {
       });
       this._emit(S * HIT, S * 0.74, 0.06, () => this._crackle(aim, 1, 0.92));
     },
-    heat_tackle({ caster, aim, targetEl, S }) { // 強化衝撞：只有撞擊的火花和煙塵
-      const { cx: tx, cy: ty, radius: tr, k: tk } = aim, x = tx - Math.sign(tx - caster.cx || 1) * tr * 0.35, y = ty + tr * 0.2;
-      this._shake(6, caster.k); this._hit(targetEl);
-      this._flare(caster.cx, caster.cy, caster.radius * 3, caster.radius * 3, '#ff8a1f', 0.55, 0, S * 0.4);
-      this._star(x, y, tr * 0.6, S * 0.2, { alpha: 0.85, colors: ['#ff8a1f', '#ffd76a', '#ffffff', '#ffffff'], points: 12, front: true });
-      this._burstBits(x, y, 12, tk, ['#ff8a1f', '#ffd84d', '#ffffff'], { speed: [140, 460], life: [0.25, 0.55] });
-      for (let i = 0; i < 5; i++) this._puff(tx + spread(tr * 1.6), aim.floor, tk, '#e2d6c6', { vx: sign() * rand(60, 220) * tk, vy: rand(-50, -12) * tk, size: rand(12, 22) * tk, grow: rand(18, 36) * tk, alpha: 0.6, life: S * rand(0.35, 0.55), front: i === 0 });
-    },
+    heat_tackle(ctx) { this._tackle(ctx, ['#ff8a1f', '#ffd76a', '#ffffff'], '#ffd84d'); }, // 強化衝撞：只有撞擊的火花和煙塵
+    blue_tackle(ctx) { this._tackle(ctx, ['#1e8bff', '#7ad8ff', '#ffffff']); }, // 蒼藍閃焰衝鋒：撞到才爆藍色火花，不蓋住本體
     // 伊布、仙子伊布：圖裡已經有爆炸，這裡只加震動、小火花和地上的光環，不蓋住敵人
     star_pop(ctx) { this._softPop(ctx, ['#ffd02b', '#fff3a6', '#ffffff'], '#ffd92e', 12, 7); },
     shadow_pop(ctx) { this._softPop(ctx, ['#6423bd', '#9b3dff', '#e0b8ff'], '#8a3df0', 12, 7); },
@@ -1198,6 +1343,21 @@ void main() {
     ribbon_pop(ctx) { this._softPop(ctx, ['#ff9ec2', '#ffe0ec', '#ffffff'], '#ffa8cc', 8, 3); },
     blue_pop(ctx) { this._softPop(ctx, ['#1e8bff', '#7ad8ff', '#f0fbff'], '#38bdf8', 14, 7); }, // 水和波導：打到時的藍色水花
     roar_pop(ctx) { const { aim } = ctx; this._softPop({ ...ctx, aim: { ...aim, cx: aim.cx - aim.radius * 0.3 } }, ['#7b55c8', '#c9b4ff', '#ffffff'], '#a88cf0', 10, 5); }, // 大聲咆哮：音波打在靠近嘴巴的那一側
+    // 月亮伊布的景：月亮升到頭頂、月光灑下。招式的 aura 會在出招一開始放
+    moon_rise(ctx) { this._moon(ctx, { size: 0.32, motes: 16, light: 0.85 }); },
+    moon_full(ctx) {
+      const { caster: c, S } = ctx; this._moon(ctx, { size: 0.4, motes: 26 });
+      this._emit(S * 0.05, S * 0.6, 0.05, () => this._bit({ x: c.cx + spread(c.radius * 1.8), y: c.floor, vy: rand(-90, -30) * c.k, size: rand(2, 5) * c.k, color: pick(['#ffe27a', '#aab4ff', '#ffffff']), life: rand(0.4, 0.8), front: false }));
+    },
+    moon_eclipse(ctx) { // 終結技：打中那一刻剛好全蝕，月光同時照在對手身上
+      const { aim, S } = ctx, at = 0.46; this._moon(ctx, { size: 0.5, eclipse: at, motes: 30 });
+      this._after(at, () => { this.whiteout = 0.14; this._flare(aim.cx, aim.cy, aim.radius * 5, aim.radius * 5, '#a87aff', 0.6, 0, 0.8); this._star(aim.cx, aim.cy, aim.radius * 1.9, 0.5, { colors: ['#6b3ad0', '#c9a8ff', '#ffe9b0', '#ffffff'], points: 20, front: false, alpha: 0.75 }); });
+      [[3.2, 0, 9], [2.2, 0.09, 6]].forEach(([size, d, width]) => this._ring({ x: aim.cx, y: aim.floor, from: aim.radius * 0.4, to: aim.radius * size, delay: at + d, life: S * 0.32, k: aim.k, width, layers: makeLayers(['#6b3ad0', '#c9a8ff', '#ffe9b0', '#ffffff'], 5, 1.3, 0.3) }));
+    },
+    // 仙子伊布的景：落花
+    petal_drift(ctx) { this._petalFall(ctx, { count: 44, wide: 0.6, flowers: 3 }); this._flare(ctx.caster.cx, ctx.caster.floor, ctx.caster.radius * 3.4, ctx.caster.radius * 0.9, '#ff9ecb', 0.5, 0, ctx.S * 0.8); },
+    petal_storm(ctx) { this._petalFall(ctx, { count: 90, gust: 0.46, orbit: 18, flowers: 7 }); this._flare(ctx.caster.cx, ctx.caster.cy, ctx.caster.radius * 4, ctx.caster.radius * 4, '#ff9ecb', 0.4, 0, 0.8); },
+    petal_sea(ctx) { this._aurora(ctx.S); this._flowerSea(ctx, 0.72); this._petalFall(ctx, { count: 120, gust: 0.46, orbit: 24, flowers: 12 }); this._flare(ctx.caster.cx, ctx.caster.cy, ctx.caster.radius * 4.6, ctx.caster.radius * 4.6, '#ff9ecb', 0.5, 0, 0.9); },
     tackle_puff(ctx) {
       const { aim, S } = ctx, tk = aim.k; this._softPop(ctx, ['#ffe27a', '#ffffff'], '#fff0b0', 7, 3);
       for (let i = 0; i < 3; i++) this._puff(aim.cx + spread(aim.radius * 1.4), aim.floor, tk, '#e2d6c6', { vx: sign() * rand(50, 160) * tk, vy: rand(-40, -10) * tk, size: rand(10, 18) * tk, grow: rand(14, 28) * tk, alpha: 0.5, life: S * rand(0.35, 0.55), front: false });

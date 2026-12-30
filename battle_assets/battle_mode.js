@@ -1031,6 +1031,7 @@ ${PLAYERS.map((c) => `
         this._banner(`${isFinisher ? '⚡ ' : ''}${W.use(f.short || f.name, mv.name, tier === 'crit' && !isFinisher)}`, isFinisher ? f.finBar || 'fin' : '');
         if (isFinisher) arena.classList.add('finisher-p');
         if (mv.dash) this._dash(lf, rf, mv.dash, mv.len, (mv.reach || 0.5) + (this.foe.girth || 0)); // girth：身體特別寬的對手，衝到牠臉前就停
+        if (mv.aura) this.vfx?.triggerSkill(mv.aura[0], lf, rf, mv.aura[1]); // 出招時整場的景（月亮、落花）
         if (mv.tall) this._makeRoom(lf, arena, mv.tall);
         if (mv.lunge) { if (this.first?.girth) lf.style.setProperty('--near', String(1 - (this.foe.girth || 0))); lf.classList.remove('lunge'); void lf.offsetWidth; lf.classList.add('lunge'); this._later(() => lf.classList.remove('lunge'), 680); }
         this.stageBg?.setCameraFocus(isFinisher ? -0.75 : -0.5, 0.08);

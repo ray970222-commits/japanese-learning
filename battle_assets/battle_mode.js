@@ -26,10 +26,24 @@
   const pickEvolution = (id) => { const c = PLAYER[id]; if (!c.alts) return; const b = new URLSearchParams(location.search).get('evo'); MEGA[id] = c.alts.find((e) => e.to === b) || c.alts[Math.floor(Math.random() * c.alts.length)]; };
   // 圖檔名稱 → 呼吸和淡接的設定
   const SKIN = { ...FIGHTERS, ...Object.fromEntries([OPENER, ...Object.values(FIRSTS), ...FINALS].map((c) => [c.char, c])) };
-  // 測試用：網址加 ?boss=darkrai 可以指定，平常每隻機率相同
-  const pickBoss = () => { const b = new URLSearchParams(location.search).get('boss'); return BOSSES[b] ? b : FINALS[Math.floor(Math.random() * FINALS.length)].id; };
-  // 第一關：超夢和小 BOSS 機率相同。?first=mewtwo 可以指定。回傳 undefined＝超夢
-  const pickFirst = () => { const b = new URLSearchParams(location.search).get('first'), all = [undefined, ...Object.keys(FIRSTS)]; return b === OPENER.id || all.length < 2 ? undefined : FIRSTS[b] ? b : all[Math.floor(Math.random() * all.length)]; };
+  // BOSS 輪流出現：每一輪每隻各一次，順序隨機，跨輪也不會連兩場一樣。順序記在裝置裡，關掉再開會接著輪
+  const turnOf = (key, ids) => { // 回傳 { left: 這一輪還沒出場的, last: 上一場的 }
+    let t = turnOf[key]; try { t = JSON.parse(localStorage.getItem('bm-turn-' + key)) || t; } catch {}
+    const last = t?.last, left = Array.isArray(t?.left) ? t.left.filter((id) => ids.includes(id)) : [];
+    if (!left.length) {
+      left.push(...ids); const swap = (i, j) => { [left[i], left[j]] = [left[j], left[i]]; }, any = (n) => Math.floor(Math.random() * n);
+      for (let i = left.length - 1; i > 0; i--) swap(i, any(i + 1));
+      if (left.length > 1 && left[0] === last) swap(0, 1 + any(left.length - 1));
+    }
+    return keepTurn(key, { left, last });
+  };
+  const keepTurn = (key, t) => { turnOf[key] = t; try { localStorage.setItem('bm-turn-' + key, JSON.stringify(t)); } catch {} return t; };
+  const useTurn = (key, ids) => { const t = turnOf(key, ids), id = t.left[0]; keepTurn(key, { left: t.left.slice(1), last: id }); return id; };
+  // 測試用：網址加 ?boss=darkrai 可以指定，指定時不算進輪流。最終 BOSS 真的上場才算輪過（見 _enterFinal）
+  const FINAL_IDS = FINALS.map((c) => c.id);
+  const pickBoss = () => { const b = new URLSearchParams(location.search).get('boss'); return BOSSES[b] ? b : turnOf('final', FINAL_IDS).left[0]; };
+  // 第一關：超夢和小 BOSS 輪流。?first=mewtwo 可以指定。回傳 undefined＝超夢
+  const pickFirst = () => { const b = new URLSearchParams(location.search).get('first'), all = [OPENER.id, ...Object.keys(FIRSTS)]; if (b === OPENER.id || all.length < 2) return undefined; if (FIRSTS[b]) return b; const id = useTurn('first', all); return id === OPENER.id ? undefined : id; };
 
   // 戰鬥提示的共用句子。跟著出招的角色走：角色檔有寫 ja，在日文網站就用日文
   const WORDS = {
@@ -1233,6 +1247,7 @@ ${PLAYERS.map((c) => `
     _enterFinal() {
       const st = this.state, F = this.final;
       if (!this.between) return false;
+      if (!BOSSES[new URLSearchParams(location.search).get('boss')] && turnOf('final', FINAL_IDS).left[0] === st.boss) useTurn('final', FINAL_IDS);
       this._flush();
       Object.assign(st, { stage: 2, mHp: F.hp, mMax: F.hp, veil: !!F.veil, rage: false, dream: 0, fury: false, guard: guardsOf(this.prefs.fighter), barrier: null, barrierHits: 0, pHp: Math.min(maxHp(st), st.pHp + F.heal), ...(st.sheltered && { sheltered: false }) });
       const m = this.mSprite;

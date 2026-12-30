@@ -1085,14 +1085,14 @@ ${PLAYERS.map((c) => `
           if (bloomed) return; bloomed = true;
           const show = () => { if (!st.healing) return; st.healing = 0; this._healText(heal, f); this._updateUI(); };
           if (f.heal.sheet && loadSheet(st.fighter, f.heal.sheet)?.ready) { this.pSprite?.play(f.heal.sheet, { loop: false, onFrame: (i) => { if (i === f.heal.at) show(); } }); this._later(show, 1200); }
-          else { this._petals(); show(); }
+          else { const go = () => { this._petals(f.heal.mote); show(); }; if (sting > 0) this._later(go, 850); else go(); } // 被反震時等反震的數字散掉再回血，才不會疊在一起
         };
         if (heal > 0) this._later(bloom, 2600); // 招式圖沒載到也照樣回血
         this.pSprite?.play(mv.sheet, {
           loop: false, onDone: willMega ? () => this._later(() => this._triggerMega(), 160) : heal > 0 ? bloom : sting > 0 && !isFinisher ? () => this.pSprite?.play('hurt') : null,
           // 特效和扣血跟著圖走，火球飛到、撞上去的那一格才算打中
           onFrame: mv.cast ? (i) => {
-            if (mv.shot && i === mv.shot[1]) this._shoot(st.fighter, mv, lf, rf);
+            if (mv.shot && i === mv.shot[1]) this._shoot(st.fighter, mv, lf, rf, mv.land && [mv.land[0] - (this.foe.girth || 0) * 300, mv.land[1]]); // land：停在對手身前，不會飛到背後
             if (i === mv.shock) { for (const s of [this.pSprite, this.mSprite]) if (s) s.hold = mv.stop; if (!dodged) this.mSprite?.overlay(st.fighter, mv.boom); }
             if (i === mv.cast[0]) { this.vfx?.triggerSkill(mv.vfx, lf, rf, mv.cast[1]); SFX.hit(false, false); }
             if (i === mv.hit && mv.stop && mv.shock === undefined) { for (const s of [this.pSprite, this.mSprite]) if (s) s.hold = mv.stop; if (this.pSprite) this.pSprite.mix = 0; } // 卡幀時直接停在撞擊那格，不要停在兩格淡接中間
@@ -1171,9 +1171,9 @@ ${PLAYERS.map((c) => `
       this._banner(words(f).healed(f.heal.name, heal), 'heal');
     }
     // 回血圖還沒載到時的備用花瓣
-    _petals() {
+    _petals(kind = '') {
       const lf = document.getElementById('bmLeftF'); if (!lf) return;
-      const box = document.createElement('div'); box.className = 'bm-petals';
+      const box = document.createElement('div'); box.className = 'bm-petals' + (kind ? ' ' + kind : '');
       box.innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + i * 10}%;animation-delay:${(i * 5 % 9) * 0.07}s;--x:${(i % 2 ? 1 : -1) * (8 + i * 2)}px"></i>`).join('');
       lf.appendChild(box); this._later(() => box.remove(), 1900);
     }
@@ -1239,7 +1239,7 @@ ${PLAYERS.map((c) => `
       draw(0); lf.appendChild(cv);
       const a = lf.getBoundingClientRect(), b = rf.getBoundingClientRect(), s = a.width / lf.offsetWidth || 1;
       const x = (b.left - a.left) / s + (to[0] - m.at[0]) * z, y = (b.top - a.top) / s + (to[1] - m.at[1]) * z;
-      const fly = this[slot] = cv.animate([{ translate: '0px 0px', scale: '1', opacity: 1 }, { opacity: 1, offset: 0.8 }, { translate: `${x}px ${y}px`, scale: '0.86', opacity: 0.5 }], { duration: T, easing: 'cubic-bezier(.45,.05,.8,.75)' });
+      const fly = this[slot] = cv.animate([{ translate: '0px 0px', scale: '1', opacity: 1 }, { opacity: 1, offset: 0.8 }, { translate: `${x}px ${y}px`, scale: '0.86', opacity: mv.land ? 1 : 0.5 }], { duration: T, easing: 'cubic-bezier(.45,.05,.8,.75)' });
       let t = 0; for (let k = 1; k < m.frames; k++) { t += m.dur[k - 1]; if (t < T) this._later(() => draw(k), t); }
       fly.onfinish = fly.oncancel = () => cv.remove();
     }

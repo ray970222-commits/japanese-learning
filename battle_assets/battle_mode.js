@@ -3,7 +3,7 @@
  * Integrates:
  *   1) 角色與數值：battle_assets/characters/*.js（合成 characters.js），圖檔 v8_webp/manifest.json
  *   2) Claude's 14-Skill WebGL BattleVFXEngine (battle_assets/battle_vfx.js)
- *   3) Claude's 5-Arena Physics BattleStageBG v9 (battle_assets/stage_bg/battle-stage-bg.js)
+ *   3) Claude's 7-Arena Physics BattleStageBG v10 (battle_assets/stage_bg/battle-stage-bg.js)
  */
 (function () {
   'use strict';
@@ -66,6 +66,8 @@
     ['cosmic',  '🔮 遺跡'],
     ['forest',  '🌲 森林'],
     ['canal',   '🌊 水都'],
+    ['snow',    '❄️ 冰湖'],
+    ['desert',  '🏜️ 神殿'],
   ];
 
   let MANIFEST = null;
@@ -110,7 +112,7 @@
       const e = loadSheet(c, m);
       return e.ready ? null : new Promise((ok) => { e.img.addEventListener('load', ok, { once: true }); e.img.addEventListener('error', ok, { once: true }); });
     });
-    Promise.all(wait).then(() => all.filter(([c, m]) => late(c, m)).forEach(([c, m]) => loadSheet(c, m)));
+    Promise.all(wait).then(() => all.filter(([c, m]) => late(c, m)).forEach(([c, m]) => loadSheet(c, m))).then(() => Object.values(FIGHTERS[evo]?.moves || {}).forEach((mv) => mv.aura && window.BattleVFXEngine?.preload?.(mv.aura[0]))); // 出招的景（月亮、花海）也先載好
   }
 
   // 每個場地的光：[亮邊顏色, 亮邊強度, 光從哪邊來(1 右 / -1 左), 暗面顏色]
@@ -120,6 +122,8 @@
     cosmic: ['206,170,255', 0.75, -1, '22,8,54'],
     forest: ['255,244,190', 0.65, -1, '10,34,30'],
     canal: ['255,250,226', 0.65, 1, '14,40,66'],
+    snow: ['196,255,232', 0.7, 1, '12,30,60'],
+    desert: ['255,204,128', 0.75, 1, '58,24,30'],
   };
   const OFF = {};
   const offs = (w, h) => OFF[w + 'x' + h] ||= [0, 1].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; });

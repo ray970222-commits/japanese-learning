@@ -1,6 +1,6 @@
 /**
- * BattleStageBG - 五大戰場動態背景引擎 v9
- * 場地：'volcano'（火山）、'stadium'（雷雨競技場）、'cosmic'（宇宙遺跡）、'forest'（水晶森林）、'canal'（水都廣場）
+ * BattleStageBG - 七大戰場動態背景引擎 v10
+ * 場地：'volcano'（火山）、'stadium'（雷雨競技場）、'cosmic'（宇宙遺跡）、'forest'（水晶森林）、'canal'（水都廣場）、'snow'（極光冰湖）、'desert'（沙漠神殿）
  *
  * 用法：
  *   const bg = new BattleStageBG(stageEl);            // 圖片預設從這個檔案旁邊的 assets 資料夾讀
@@ -22,6 +22,8 @@ export const ARENAS = {
   cosmic: { name: '宇宙遺跡', burst: '法陣衝擊波', side: '15%', bottom: '17%', width: '19%' },
   forest: { name: '水晶森林', burst: '水晶共鳴', side: '15%', bottom: '17%', width: '19%' },
   canal: { name: '水都廣場', burst: '水面巨浪', side: '19%', bottom: '24.5%', width: '16.5%' },
+  snow: { name: '極光冰湖', burst: '冰裂共鳴', side: '15%', bottom: '17%', width: '19%' },
+  desert: { name: '沙漠神殿', burst: '沙暴', side: '15%', bottom: '17%', width: '19%' },
 };
 
 const TAU = Math.PI * 2;
@@ -34,6 +36,8 @@ const FILES = {
   cosmic: { sky: 'cosmic-sky.jpg', ground: 'cosmic-ground.webp', map: 'cosmic-map.png' },
   forest: { sky: 'forest-sky.jpg', ground: 'forest-ground.webp', map: 'forest-map.png', c: 'forest-path.png', waves: 'sim-canal.json', fall: 'sim-fall.webp', motion: 'sim-motion.json', img: { leaf: 'forest-leaf.webp', splash: 'forest-splash.webp' } },
   canal: { sky: 'canal-sky.jpg', ground: 'canal-ground.webp', map: 'canal-map.png', a: 'canal-boats.webp', b: 'canal-poles.webp', waves: 'sim-canal.json', img: { gull: 'canal-gull.webp', splash: 'forest-splash.webp', fountain: 'sim-fountain.webp', spouts: 'sim-spouts.webp' } },
+  snow: { sky: 'snow-sky.jpg', ground: 'snow-ground.webp', map: 'snow-map.png' },
+  desert: { sky: 'desert-sky.jpg', ground: 'desert-ground.webp', a: 'desert-flags.webp', vol: { uFall: ['sim-fire.webp', 54, 72, 8, 6], uFlag: ['sim-flags.webp', 80, 56, 8, 9] } },      // vol：Blender 模擬的連續圖，每格寬、高、欄、列
 };
 const SLOTS = ['sky', 'ground', 'map', 'a', 'b', 'c'];
 const FALLBACK = {
@@ -42,6 +46,8 @@ const FALLBACK = {
   cosmic: 'linear-gradient(180deg, #0b061d 0%, #2a124c 50%, #120d26 100%)',
   forest: 'linear-gradient(180deg, #1d3a2c 0%, #2f6f6c 48%, #4b4d33 100%)',
   canal: 'linear-gradient(180deg, #3d95d6 0%, #a9d3e6 42%, #2a94a8 60%, #cfc3a8 100%)',
+  snow: 'linear-gradient(180deg, #10264a 0%, #2f7d78 38%, #a9c4d6 62%, #5a93a8 100%)',
+  desert: 'linear-gradient(180deg, #5a5fa0 0%, #f0a35a 46%, #d9a860 66%, #a87850 100%)',
 };
 const OVERSCAN = 1.045;        // 畫面放大一點，鏡頭移動時才不會露邊
 const PAN = [0.017, 0.011];    // 地面最大位移（佔畫面比例）
@@ -457,6 +463,104 @@ void main(){
   vec2 r=(uv-vec2(.80,-.18))*vec2(1.7778,1.); float an=atan(r.x,r.y); col=screen(col,vec3(1.,.96,.80)*smoothstep(.45,.85,ns(vec2(an*9.,uT*.06)))*smoothstep(1.15,.1,length(r))*smoothstep(.95,.2,abs(an+.35))*.16);
   frag=vec4(col,1.);
 }`,
+
+  // 極光冰湖：極光簾幕飄動、冰面倒影、松樹隨風、炊煙、貼著冰面吹的雪粉
+  snow: `${COMMON}
+uniform float uBlow, uSince;                                       // 風吹過的距離、大招觸發後幾秒
+// 一片極光簾幕：下緣亮、往上慢慢變淡，直條紋沿著簾幕流動
+vec3 curtain(vec2 p, float ph, float hz, float len){
+  float t=uT*.055+ph, bend=(ns(vec2(p.x*2.6+t,ph))-.5)*.20+(ns(vec2(p.x*7.-t*1.6,ph+4.))-.5)*.055, h=(hz+bend-p.y)/len; if(h<-.12||h>1.) return vec3(0.);
+  float x=p.x+(ns(vec2(p.x*3.+t*1.3,ph+9.))-.5)*.12, ray=.45+.55*ns(vec2(x*46.+uT*.22,ph))*(.55+.9*ns(vec2(x*130.-uT*.35,ph+2.)));
+  float body=smoothstep(-.12,.05,h)*pow(1.-max(h,0.),1.7), on=smoothstep(.30,.72,ns(vec2(p.x*3.4-t*2.,ph+17.)));
+  return mix(vec3(.30,1.,.62),vec3(.46,.36,.95),smoothstep(.10,.85,h))*body*ray*on;
+}
+vec3 aurora(vec2 p){ return curtain(p,1.7,.30,.30)+curtain(p,6.3,.25,.26)*.8; }
+void main(){
+  vec2 uv=view(), g=uv+uCam, s=uv+uCam*.22, a=s; float P=.55+.12*sin(uT*.35)+1.0*uBurst;
+  float open=texture(uMap,s).g;                                                        // 只有天空會動，山不動
+  a.x+=open*((ns(vec2(s.x*5.-uT*.05,uT*.10))-.5)*.030+(ns(vec2(s.x*17.+uT*.09,s.y*3.+uT*.13))-.5)*.008);
+  vec3 col=texture(uSky,a).rgb; float green=clamp((col.g-max(col.r,col.b*.92))*4.,0.,1.);
+  col*=1.+open*green*(.30*sin(uT*.8+s.x*14.+ns(vec2(s.x*20.,uT*.3))*4.)+.6*uBurst);
+  col=screen(col,aurora(s)*open*P*.62);
+  vec2 c=floor(s*vec2(150.,84.)); float r=h21(c); vec2 o=(fract(s*vec2(150.,84.))-.5)-(vec2(h21(c+3.),h21(c+7.))-.5)*.6;
+  col+=vec3(.85,.94,1.)*step(.972,r)*open*exp(-dot(o,o)*60.)*(.35+.65*pow(.5+.5*sin(uT*(1.+3.*h21(c+11.))+r*90.),3.))*(1.-green);
+  // 近處的大松樹：越高擺得越多，樹幹底部不動
+  float gust=.55+.9*ns(vec2(uT*.35,g.x*2.))+2.2*uBurst; vec2 k=g;
+  float tree=(smoothstep(.215,.165,g.x)+smoothstep(.795,.835,g.x))*pow(clamp((.475-g.y)/.44,0.,1.),1.35);
+  k.x+=tree*gust*(.0030*sin(uT*1.25+g.x*9.)+.0011*sin(uT*2.9+g.x*40.)-.0022*uBurst); k.y+=tree*gust*.0009*sin(uT*2.3+g.x*60.+g.y*25.);
+  vec4 T=texture(uGround,k); vec3 gc=T.rgb; float ice=texture(uMap,g).r;
+  if(ice>.01){
+    float D=max(g.y-.56,.02); vec2 w=vec2((g.x-.5)/D,1./D);                              // 冰面的透視
+    float rough=ns(w*vec2(5.,2.6))-.5; vec2 m=vec2(g.x+rough*.020,.86-g.y*.80+rough*.05);
+    vec3 re=aurora(vec2(m.x,m.y))*(.40+.75*P); gc=screen(gc,re*ice*.20*smoothstep(.62,.84,g.y));                                   // 極光倒影跟著天空變化
+    float glint=smoothstep(.93,1.,ns(w*vec2(60.,26.)))*pow(.5+.5*sin(uT*1.7+h21(floor(w*vec2(60.,26.)))*40.),6.); gc+=vec3(.75,.95,1.)*glint*ice*.55;
+    // burst：光沿著冰裂紋往外擴散
+    if(uBurst>.02){ float A=uSince, R=length((g-vec2(.5,.84))*vec2(1.78,3.2)), ring=exp(-pow((R-A*1.5)/.22,2.)); float line=smoothstep(.02,.12,lum(T.rgb)-lum(texture(uGround,k,3.).rgb)); gc+=vec3(.40,.95,1.)*ice*(line*1.6+.10)*ring*min(1.,uBurst*2.2); }
+  }
+  // 貼著地面被風吹走的雪粉
+  float D=max(g.y-.52,.04); vec2 q=vec2((g.x-.5)/D*1.3-uBlow*.55,1./D*3.2); float dust=smoothstep(.52,.86,ns(q*vec2(.8,3.))*.6+ns(q*vec2(2.7,7.)+5.)*.4)*smoothstep(.66,.78,g.y);
+  gc=mix(gc,vec3(.86,.95,1.),dust*(.17+.30*uBurst)*T.a);
+  // 小木屋：窗光微微閃動，照在雪上和冰上
+  vec2 e=(g-vec2(.4335,.559))*vec2(1.78,1.); float lamp=.82+.18*ns(vec2(uT*3.1,2.)); gc+=vec3(1.,.55,.16)*(exp(-dot(e,e)*2600.)*.30+exp(-dot((e-vec2(0.,.045))*vec2(1.,.5),(e-vec2(0.,.045))*vec2(1.,.5))*1800.)*.14*ice)*lamp*T.a;
+  col=col*(1.-T.a)+gc;
+  // 炊煙：從煙囪口往上，越高越寬、越淡
+  float up=(.523-g.y)/.17; if(up>0.&&up<1.){ float x=(g.x-.4256-.030*up*up-(ns(vec2(up*3.-uT*.30,3.))-.5)*.016*up)/(.0022+.013*up); float n=fbm(vec2(x*.9,up*5.-uT*.42)); col=mix(col,vec3(.66,.75,.84),exp(-x*x*1.6)*smoothstep(.20,.62,n)*(1.-up)*smoothstep(0.,.05,up)*.95); }
+  // 湖面遠處的薄霧
+  float fog=smoothstep(.40,.75,fbm(vec2(g.x*3.5-uT*.022,g.y*12.+uT*.01)))*smoothstep(.50,.58,g.y)*smoothstep(.72,.63,g.y); col=mix(col,vec3(.70,.86,.90),fog*.24);
+  frag=vec4(col,1.);
+}`,
+
+  // 沙漠神殿：布旗（布料模擬）、火盆（燃燒流體模擬）、夕陽熱浪、貼地流沙
+  desert: `${COMMON}
+uniform sampler3D uFlag; uniform float uBlow;
+// 布旗：模擬告訴我們「這一點是布上的哪裡」，再去原圖拿顏色，所以放多大都清楚
+void flag(inout vec3 gc, inout float ga, vec2 g, vec3 at, float id, float ph, float light){
+  vec2 p=vec2((g.x-at.x)/(at.z*1.8)+.5,(g.y-at.y)/(at.z*1.7778*2.05)+.0585); if(p.x<=0.||p.x>=1.||p.y<=.0585||p.y>=1.) return;
+  float hang=p.y-.0585; p.x-=uBurst*hang*hang*(.17+.05*sin(uT*9.+ph*20.-hang*5.)); if(p.x<=0.||p.x>=1.) return;
+  float z=fract(uPulse/6.+ph); vec2 c=vec2((clamp(p.x*40.,.5,39.5)+id*40.)/80.,p.y);
+  vec3 S=texture(uFlag,vec3(c,z)).rgb; vec2 t=S.rg*1.5-.25; float px=fwidth(g.x)/at.z*1.8, in_=clamp(min(t.x,1.-t.x)/px+.5,0.,1.)*step(0.,t.y)*step(t.y,1.); if(in_<=0.) return;
+  float lod=log2(192./max(1.,at.z/fwidth(g.x)))-.35; vec4 F=textureLod(uA,vec2((clamp(t.x,.012,.988)+id)*.5,t.y),max(0.,lod))*in_;
+  vec3 col=F.rgb*clamp(.42+1.12*S.b,.35,1.5)*light; gc=gc*(1.-F.a)+col; ga=ga*(1.-F.a)+F.a;
+}
+// 掛旗子的銅桿：兩個吊環接到上面的石樑
+void rod(inout vec3 gc, inout float ga, vec2 g, vec3 at){
+  vec2 r=(g-at.xy)/at.z/vec2(1.,1.7778); if(abs(r.x)>.72||r.y<-.30||r.y>.12) return; float px=fwidth(g.x)/at.z;
+  vec2 q=vec2(max(abs(r.x)-.565,0.),r.y); float d=length(q)-.034, knob=length(vec2(abs(r.x)-.60,r.y))-.056; vec2 h=vec2(abs(abs(r.x)-.36),r.y+.10); float ring=max(h.x-.018,abs(h.y)-.13); d=min(min(d,knob),ring);
+  float line=1.-smoothstep(-px,px,d-.016), body=1.-smoothstep(-px,px,d); vec3 c=mix(vec3(.20,.10,.07),mix(vec3(.93,.66,.30),vec3(.50,.27,.12),smoothstep(-.035,.035,r.y)),body);
+  gc=mix(gc,c,line); ga=mix(ga,1.,line);
+}
+// 火焰：模擬出來的火量分成幾個色階，像手繪動畫
+vec4 fire(vec2 g, vec3 at, float ph){
+  float big=1.+(at.z>.07?.50:.30)*uBurst; vec2 p=vec2((g.x-at.x)/(at.z*big)+.5,.948-(at.y-g.y)/(at.z*big*1.7778*1.3333)); if(p.x<.02||p.x>.98||p.y<.01||p.y>.985) return vec4(0.);
+  vec2 S=texture(uFall,vec3(p,fract(uT/3.+ph))).rg; float up=1.-p.y, f=S.r*(1.+.5*up)*(1.-.35*up), w=.03+fwidth(f)*.6;
+  float a=smoothstep(.105-w,.105+w,f); vec3 c=mix(vec3(.80,.17,.03),vec3(1.,.42,.06),smoothstep(.20-w,.20+w,f)); c=mix(c,vec3(1.,.70,.18),smoothstep(.38-w,.38+w,f)); c=mix(c,vec3(1.,.93,.62),smoothstep(.66-w,.66+w,f));
+  return vec4(c,a*smoothstep(.985,.955,p.y));
+}
+const vec3 BOWL[4]=vec3[4](vec3(.0856,.6135,.088),vec3(.2288,.6015,.062),vec3(.7755,.6015,.062),vec3(.9145,.6135,.088));
+void main(){
+  vec2 uv=view(), g=uv+uCam, s=uv+uCam*.25; vec2 sun=vec2(.4975,.468);
+  // 地平線附近的熱浪
+  float heat=smoothstep(.40,.50,s.y)*smoothstep(.72,.55,s.y); vec2 a=s+(vec2(ns(vec2(s.x*38.,s.y*70.+uT*1.9)),ns(vec2(s.x*44.+7.,s.y*60.+uT*1.6)))-.5)*vec2(.0030,.0022)*heat;
+  float high=smoothstep(.43,.33,s.y); vec3 col=high>.99?flow(uSky,a,vec2(.0030,0.),24.).rgb:high>.01?mix(texture(uSky,a).rgb,flow(uSky,a,vec2(.0030,0.),24.).rgb,high):texture(uSky,a).rgb;
+  vec2 d=(s-sun)*vec2(1.7778,1.); float l=length(d), an=atan(d.y,d.x);
+  col=screen(col,vec3(1.,.62,.22)*(exp(-l*5.5)*(.17+.05*sin(uT*.7))+exp(-l*2.4)*smoothstep(.42,.80,ns(vec2(an*5.,uT*.07)))*.15*step(s.y,.56)));
+  // 沙丘上一縷一縷被風帶走的沙
+  float D=max(s.y-.49,.02); vec2 q=vec2((s.x-.5)/D*.5-uBlow*.30,2.2/D); float blow=smoothstep(.56,.88,ns(q*vec2(1.2,1.6))*.62+ns(q*vec2(4.,4.3)+3.)*.38)*smoothstep(.53,.60,s.y); col=mix(col,vec3(1.,.80,.50),blow*(.26+.35*uBurst));
+  vec4 T=texture(uGround,g); vec3 gc=T.rgb; float ga=T.a;
+  // 四盆火的光：各自跳動，照亮旁邊的石柱和地板
+  float glow=0.; for(int i=0;i<4;i++){ vec3 b=BOWL[i]; vec2 e=(g-b.xy+vec2(0.,.05))*vec2(1.7778,1.); float f=.72+.42*ns(vec2(uT*5.2,float(i)*7.3))+.8*uBurst; glow+=f*exp(-dot(e,e)*(b.z>.07?26.:44.)); }
+  gc+=gc*vec3(1.,.50,.16)*glow*.40;
+  flag(gc,ga,g,vec3(.2080,.3005,.0600),0.,0.,.98); flag(gc,ga,g,vec3(.7925,.3005,.0600),0.,.37,.98);
+  flag(gc,ga,g,vec3(.2960,.3505,.0375),1.,.18,1.02); flag(gc,ga,g,vec3(.7040,.3505,.0375),1.,.61,1.02);
+  rod(gc,ga,g,vec3(.2080,.3005,.0600)); rod(gc,ga,g,vec3(.7925,.3005,.0600)); rod(gc,ga,g,vec3(.2960,.3505,.0375)); rod(gc,ga,g,vec3(.7040,.3505,.0375));
+  // 地板上蛇行的流沙
+  float E=max(g.y-.52,.05); vec2 w=vec2((g.x-.5)/E-uBlow*.42,1./E*2.4); w.y+=.35*sin(w.x*1.4+uT*.5); float snake=smoothstep(.55,.90,ns(w*vec2(.7,3.2))*.6+ns(w*vec2(2.4,8.)+9.)*.4)*smoothstep(.70,.78,g.y); gc=mix(gc,vec3(1.,.82,.54),snake*(.24+.36*uBurst)*T.a);
+  col=col*(1.-ga)+gc;
+  for(int i=0;i<4;i++){ vec4 f=fire(g,BOWL[i],float(i)*.27); col=mix(col,f.rgb,f.a*.96); vec2 e=(g-BOWL[i].xy+vec2(0.,.035))*vec2(1.7778,1.); col+=vec3(1.,.42,.10)*exp(-dot(e,e)/(BOWL[i].z*BOWL[i].z*.9))*(.20+.10*ns(vec2(uT*6.,float(i)*3.))+.25*uBurst); }
+  // 風沙：burst 時整片掃過
+  float storm=smoothstep(.40,.80,fbm(vec2(uv.x*3.-uT*.9,uv.y*5.+uT*.12)))*uBurst; col=mix(col,vec3(.96,.72,.42),storm*.60);
+  frag=vec4(col,1.);
+}`,
 };
 
 /**
@@ -760,7 +864,9 @@ export class BattleStageBG {
 
   /** 立刻觸發一次大動作，x 是落雷的水平位置（0 ~ 1，可省略） */
   burst(x) {
-    this.burstPower = 1;
+    const soft = this.arena === 'snow' || this.arena === 'desert';
+    if (soft) { this.from = [this.burstPower, this.gust]; this.since = 0; }      // 這兩個場景用 0.2 秒升到最強，不會一格就跳到底
+    else this.burstPower = 1;
     if (this.arena === 'stadium') this._strike(x, true);
     if (this.arena === 'volcano') { this._lavaBlobs(46, 1.35); if (this.lava) for (const [u, v, r, q] of this.lava.feet) this.lava.splash(u, v, r * 3, 0.07 * q, 0.2); }
     const water = this.scenes[this.arena]?.water;
@@ -768,6 +874,7 @@ export class BattleStageBG {
       this.gust = 1; for (let i = 0; i < 26; i++) this._leaf(true);
       if (water) for (const [u, v, s, d] of [[0.44, 0.625, 0.085, 0], [0.52, 0.640, 0.10, 0.10], [0.58, 0.638, 0.085, 0.18], [0.375, 0.640, 0.075, 0.22]]) this._splash(u, v, s, d, 0.25);
     }
+    if (this.arena === 'snow') { for (let i = 0; i < 4; i++) this._clump(14); }
     if (this.arena === 'canal') {
       this._surge = 1;      // 衝擊波從廣場中間往外，近的水先噴、遠的後噴
       this.gust = 1; for (const [u, v, s, d] of [[0.40, 0.625, 0.13, 0.02], [0.52, 0.630, 0.16, 0], [0.63, 0.625, 0.13, 0.05], [0.33, 0.585, 0.09, 0.16], [0.70, 0.580, 0.09, 0.2], [0.030, 0.735, 0.15, 0.22], [0.972, 0.735, 0.15, 0.26], [0.17, 0.955, 0.25, 0.2], [0.38, 0.965, 0.22, 0.12], [0.62, 0.965, 0.22, 0.14], [0.84, 0.955, 0.25, 0.24], [0.03, 0.90, 0.24, 0.34], [0.975, 0.90, 0.24, 0.36]]) { this._splash(u + rand(-0.02, 0.02), v + rand(-0.006, 0.006), s * rand(0.8, 1.25), d + rand(0, 0.07), 0.6); this._splash(u + rand(0.03, 0.055) * (Math.random() < 0.5 ? -1 : 1), v + rand(-0.008, 0.008), s * rand(0.35, 0.6), d + rand(0.05, 0.25), 0.2); }
@@ -834,7 +941,7 @@ export class BattleStageBG {
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const u = {};
-    for (const n of ['uSky', 'uGround', 'uMap', 'uA', 'uB', 'uC', 'uT', 'uPulse', 'uBurst', 'uCam', 'uFit', 'uBolt', 'uBoltI', 'uFlash', 'uFluid', 'uPlates', 'uStream', 'uBoat', 'uTrim', 'uLine', 'uWakes', 'uWinds', 'uFall', 'uW', 'uSize']) u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uSky', 'uGround', 'uMap', 'uA', 'uB', 'uC', 'uT', 'uPulse', 'uBurst', 'uCam', 'uFit', 'uBolt', 'uBoltI', 'uFlash', 'uFluid', 'uPlates', 'uStream', 'uBoat', 'uTrim', 'uLine', 'uWakes', 'uWinds', 'uFall', 'uFlag', 'uBlow', 'uSince', 'uW', 'uSize']) u[n] = gl.getUniformLocation(prog, n);
     return (this.programs[arena] = { prog, u });
   }
 
@@ -849,11 +956,12 @@ export class BattleStageBG {
         const f = FILES[arena][slot]; return f ? pic(f) : null;
       }));
       scene.img = Object.fromEntries(await Promise.all(Object.entries(FILES[arena].img ?? {}).map(async ([k, f]) => [k, await pic(f)])));
-      const { waves, fall, motion } = FILES[arena], [wv, fl] = await Promise.all([waves && data(waves), fall && pic(fall)]);
+      const { waves, fall, motion, vol = {} } = FILES[arena], [wv, fl, ...vols] = await Promise.all([waves && data(waves), fall && pic(fall), ...Object.values(vol).map(([f]) => pic(f))]);
       if (motion) this.motion ??= await data(motion);
       if (this.dead || !this.gl || this.scenes[arena] !== scene) return;
       if (wv) this.sea ??= this._initSea(wv);
       if (fl) scene.fall = this.volumes[fall] ??= this._volume(fl, 128, 96, 8, 6, false);
+      scene.vol = Object.entries(vol).map(([k, [f, ...size]], i) => [k, this.volumes[f] ??= this._volume(vols[i], ...size, false)]);
       const gl = this.gl;
       this._program(arena);
       images.forEach((im, i) => {
@@ -861,12 +969,12 @@ export class BattleStageBG {
         const ids = slot === 'map' && arena === 'cosmic';   // 浮空島編號圖不能內插
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, scene.tex[slot] = gl.createTexture());
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, slot === 'ground' || (slot === 'a' && (arena === 'volcano' || arena === 'canal')));
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, slot === 'ground' || (slot === 'a' && (arena === 'volcano' || arena === 'canal' || arena === 'desert')));
         gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        const strip = (slot === 'a' && arena !== 'canal') || slot === 'b';          // 連續圖不用 mipmap，格子之間才不會互相滲色
+        const strip = (slot === 'a' && arena !== 'canal' && arena !== 'desert') || slot === 'b';          // 連續圖不用 mipmap，格子之間才不會互相滲色
         if (!ids && !strip) gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, ids ? gl.NEAREST : strip ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, ids ? gl.NEAREST : gl.LINEAR);
@@ -980,9 +1088,12 @@ export class BattleStageBG {
       [[gl.TEXTURE_2D, this.sea.tex[0], u.uWakes], [gl.TEXTURE_2D, this.sea.tex[1], u.uWinds], [gl.TEXTURE_3D, scene.fall, u.uFall]].forEach(([kind, t, loc], i) => { if (!t || !loc) return; gl.activeTexture(gl.TEXTURE9 + i); gl.bindTexture(kind, t); gl.uniform1i(loc, 9 + i); });
       if (scene.boats) for (const [k, loc] of [['at', u.uBoat], ['trim', u.uTrim], ['line', u.uLine]]) gl.uniform4fv(loc, scene.boats.flatMap((b) => b[k]));
     }
+    scene.vol?.forEach(([k, t], i) => { gl.activeTexture(gl.TEXTURE12 + i); gl.bindTexture(gl.TEXTURE_3D, t); gl.uniform1i(u[k], 12 + i); });
     gl.uniform1f(u.uT, this.time + 40);
-    gl.uniform1f(u.uPulse, this.pulse || 0);
+    gl.uniform1f(u.uPulse, this.arena === 'desert' ? this.flagTime || 0 : this.pulse || 0);
     gl.uniform1f(u.uBurst, this.burstPower);
+    if (u.uBlow) gl.uniform1f(u.uBlow, this.blow || 0);
+    if (u.uSince) gl.uniform1f(u.uSince, this.since ?? 99);
     gl.uniform2f(u.uCam, this.cam.x * PAN[0], this.cam.y * PAN[1]);
     gl.uniform2f(u.uFit, this.fit[0], this.fit[1]);
     if (this.arena === 'stadium') {
@@ -1015,6 +1126,8 @@ export class BattleStageBG {
     this.cam.y += (this.camTarget.y + Math.cos(t * 0.35) * 0.12 - this.cam.y) * ease;
     this.burstPower *= Math.exp(-dt * 1.7);
     if (this.burstPower < 0.004) this.burstPower = 0;
+    const soft = (this.arena === 'snow' || this.arena === 'desert') && this.since < 6;
+    if (soft) { const a = this.since += dt, k = clamp(a / 0.2, 0, 1), s = k * k * (3 - 2 * k), p = Math.exp(-1.7 * a); this.burstPower = p < 0.004 ? 0 : p * (this.from[0] * (1 - s) + s); }
     const px = (-this.cam.x * PAN[0] / this.fit[0]) * this.width, py = (-this.cam.y * PAN[1] / this.fit[1]) * this.height;
     this.stage.style.setProperty('--bg-floor-x', `${px.toFixed(2)}px`);
     this.stage.style.setProperty('--bg-floor-y', `${py.toFixed(2)}px`);
@@ -1027,7 +1140,9 @@ export class BattleStageBG {
     this._lastStep = i;
     if (this.arena === 'volcano' && this.lava) { this._lavaClock = Math.min((this._lavaClock || 0) + dt, 0.07); while (this._lavaClock >= 1 / 60) { this.lava.step(1 / 60, this.pulse, this.burstPower); this._lavaClock -= 1 / 60; } }
     if (this.arena === 'stadium') this._thunder(dt, calm);
-    this.gust *= Math.exp(-dt * 0.9);
+    this.gust *= Math.exp(-dt * 0.9); if (soft) { const a = this.since, k = clamp(a / 0.3, 0, 1), s = k * k * (3 - 2 * k); this.gust = Math.exp(-0.9 * a) * (this.from[1] * (1 - s) + s); }
+    this.blow = (this.blow || 0) + dt * (1 + 2.6 * this.burstPower);
+    this.flagTime = ((this.flagTime || 0) + dt * (1 + 1.6 * this.gust)) % 6;      // 風大時布旗甩得比較快
     const scene = this.scenes[this.arena];
     if (scene?.water) { this._waterClock = Math.min((this._waterClock || 0) + dt, 0.07); while (this._waterClock >= 1 / 60) { scene.water.step(1 / 60); this._waterClock -= 1 / 60; } }
     this._surge = (this._surge || 0) * Math.exp(-dt / 4); this.swell = (this.swell || 0) + (this._surge * 1.5 - (this.swell || 0)) * (1 - Math.exp(-dt * 1.4));
@@ -1041,6 +1156,8 @@ export class BattleStageBG {
     else if (this.arena === 'stadium') this._rain(dt, px, py);
     else if (this.arena === 'forest') this._forest(dt, px, py);
     else if (this.arena === 'canal') this._canal(dt, px, py);
+    else if (this.arena === 'snow') this._snow(dt, px, py);
+    else if (this.arena === 'desert') this._sand(dt, px, py);
     else this._stardust(dt, px, py);
   }
 
@@ -1072,16 +1189,73 @@ export class BattleStageBG {
     this.flashJobs = this.flashJobs.filter((j) => j.age < 1.2);
   }
 
+  /* ==================== 冰湖：雪花 ==================== */
+  /** 雪花受的力：重力和空氣阻力平衡後等速落下，風和小渦流帶著它左右飄。近的大、快、清楚 */
+  _snow(dt, px, py) {
+    const { width: w, height: h, time: t } = this, S = Math.sqrt(h / 250), wind = 16 + 12 * Math.sin(t * 0.31) + 8 * Math.sin(t * 0.83 + 1) + this.gust * 330;
+    for (const p of this.particles) {
+      const d = p.depth, vt = (16 + 40 * d * d) * p.rate * S, sway = Math.sin(t * 1.3 * p.rate + p.phase) * 11 + Math.sin(t * 2.9 * p.rate + p.phase * 2.3) * 4;
+      p.vx = (p.vx ?? 0) + ((wind * (0.35 + 0.65 * d) + sway * d) * S - (p.vx ?? 0)) * Math.min(1, dt * (3.2 - 1.6 * d));       // 大片的慣性大，跟風比較慢
+      p.x += p.vx * dt; p.y += (vt + this.gust * 26 * Math.sin(t * 4 + p.phase)) * dt;
+      if (p.y > h + 8) { p.y = -8; p.x = rand(-0.1, 1) * w; } if (p.x > w + 10) p.x -= w + 20; else if (p.x < -10) p.x += w + 20;
+      const x = p.x + px * d, y = p.y + py * d, r = (0.55 + 1.75 * d * d) * S * (p.big ? 1.5 : 1), c = p.big ? this.fctx : this.ctx, a = (0.35 + 0.55 * d) * (p.big ? 0.62 : 1);
+      const go = Math.hypot(p.vx, vt), long = clamp(go * 0.012 / S, 1, 4.5);      // 快的時候沿著行進方向拉長
+      c.save(); c.translate(x, y); c.rotate(Math.atan2(vt, p.vx)); c.globalAlpha = a; c.drawImage(this._flake(), -r * long * 1.9, -r * 1.9, r * long * 3.8, r * 3.8); c.restore();
+    }
+    // 樹枝上的積雪太重就滑下來，散成雪粉
+    this._nextClump = (this._nextClump ?? 2.5) - dt; if (this._nextClump <= 0) { this._nextClump = rand(4, 8); this._clump(); }
+    const H = h / this.fit[1], c = this.ctx;
+    for (const s of this.sparks) {
+      s.age += dt; if (s.age < 0) continue; const k = Math.exp(-dt * (0.7 + 0.0032 / s.r)); s.vy = (s.vy + 0.62 * dt) * k; s.vx += (wind * 0.0016 - s.vx) * (1 - k); s.u += s.vx * dt * 0.5625; s.v += s.vy * dt;
+      if (s.v > s.floor) { s.v = s.floor; s.vy *= -0.12; s.vx *= 0.4; s.age = Math.max(s.age, s.life - 0.35); }
+      const [x, y] = this._toStage(s.u, s.v), f = clamp((s.life - s.age) / 0.6, 0, 1); c.globalAlpha = f * s.a; const r = s.r * H * (1 + (1 - f) * 0.8) * 1.7; c.drawImage(this._flake(), x - r, y - r, r * 2, r * 2);
+    }
+    this.sparks = this.sparks.filter((s) => s.age < s.life); c.globalAlpha = 1; this.fctx.globalAlpha = 1;
+  }
+
+  /** 一片雪：中間實、邊緣柔，只畫一次 */
+  _flake(rgb = '244,251,255') {
+    this._flakes ??= {}; if (this._flakes[rgb]) return this._flakes[rgb]; const c = this._flakes[rgb] = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'), g = x.createRadialGradient(24, 24, 0, 24, 24, 24);
+    for (const [at, a] of [[0, 1], [0.38, 0.95], [0.58, 0.5], [0.8, 0.13], [1, 0]]) g.addColorStop(at, `rgba(${rgb},${a})`); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return c;
+  }
+
+  _clump(n = 18) {
+    const [u, v] = [[0.075, 0.245], [0.118, 0.30], [0.040, 0.30], [0.150, 0.27], [0.835, 0.26], [0.885, 0.33], [0.862, 0.21]][Math.floor(rand(0, 7))];
+    for (let i = 0; i < n; i++) this.sparks.push({ u: u + rand(-0.016, 0.016), v: v + rand(-0.006, 0.006), vx: rand(-0.02, 0.02), vy: rand(0, 0.05), r: 0.0012 + 0.0038 * Math.random() ** 2, a: rand(0.55, 0.95), age: -rand(0, 0.22), life: rand(1.6, 2.6), floor: 0.485 + rand(0, 0.03) });
+  }
+
+  /* ==================== 沙漠神殿：火星和風沙 ==================== */
+  _sand(dt, px, py) {
+    const { width: w, height: h, time: t } = this, S = Math.sqrt(h / 250), c = this.ctx, H = h / this.fit[1], wind = 34 + 16 * Math.sin(t * 0.37) + 10 * Math.sin(t * 0.97 + 2) + this.gust * 520;
+    // 火星：熱空氣把它往上帶，離開火以後變冷、變暗，被風吹走
+    const BOWL = [[0.0856, 0.60, 1], [0.2288, 0.592, 0.7], [0.7755, 0.592, 0.7], [0.9145, 0.60, 1]];
+    for (const [u, v, k] of BOWL) if (Math.random() < dt * 5 * k * (1 + this.gust * 6)) this.sparks.push({ u: u + rand(-0.012, 0.012) * k, v: v - 0.03, vx: rand(-0.02, 0.02), vy: -rand(0.12, 0.24) * k, r: rand(0.0010, 0.0022) * k, age: 0, life: rand(0.9, 1.9), ph: rand(0, TAU) });
+    c.globalCompositeOperation = 'lighter';
+    for (const s of this.sparks) {
+      s.age += dt; const f = s.age / s.life, T = 1 - f; s.vy += (-0.10 * T + 0.05 * f) * dt; s.vx += ((wind * 0.0011 * f + Math.sin(t * 7 + s.ph) * 0.035) - s.vx) * Math.min(1, dt * 2.4); s.u += s.vx * dt; s.v += s.vy * dt;
+      const [x, y] = this._toStage(s.u, s.v), r = s.r * H; c.globalAlpha = T * (0.7 + 0.3 * Math.sin(t * 23 + s.ph)); c.fillStyle = T > 0.6 ? '#ffd98a' : T > 0.3 ? '#ff9a3c' : '#d2451a'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.globalAlpha *= 0.25; c.beginPath(); c.arc(x, y, r * 2.8, 0, TAU); c.fill();
+    }
+    this.sparks = this.sparks.filter((s) => s.age < s.life); c.globalCompositeOperation = 'source-over';
+    // 空氣中的沙塵，在夕陽裡發亮
+    for (const p of this.particles) {
+      const d = p.depth, goal = wind * (0.3 + 0.9 * d) * p.rate * S; p.vx = (p.vx ?? goal) + (goal - (p.vx ?? goal)) * Math.min(1, dt * 2.6);
+      p.x += p.vx * dt; p.y += (Math.sin(t * 1.1 * p.rate + p.phase) * 7 + Math.sin(t * 2.7 + p.phase * 3) * 3 - 1.5) * S * dt; if (p.x > w + 14) { p.x = -14; p.y = rand(0.15, 1) * h; } if (p.y < -5) p.y += h + 10; else if (p.y > h + 5) p.y -= h + 10;
+      const x = p.x + px * d, y = p.y + py * d, r = (0.45 + 0.95 * d * d) * S, long = clamp(p.vx * 0.016 / S, 1, 9), g = p.big ? this.fctx : c; g.globalAlpha = (0.20 + 0.42 * d) * (0.65 + 0.35 * Math.sin(t * 2 * p.rate + p.phase)) * (p.big ? 0.7 : 1); g.drawImage(this._flake('255,220,156'), x - r * long * 2, y - r * 1.5, r * long * 4, r * 3);
+    }
+    c.globalAlpha = 1; this.fctx.globalAlpha = 1;
+  }
+
   /* ==================== 粒子：depth 0.2（遠）~ 1（近），近的畫在角色前面 ==================== */
   _seedParticles() {
     const { width: w, height: h } = this;
     if (!w || !h) return;
-    const area = clamp((w * h) / (1280 * 720), 0.35, 1.6), n = { volcano: 80, stadium: 230, cosmic: 85, forest: 52, canal: 0 }[this.arena] * area;
+    const area = clamp((w * h) / (1280 * 720), 0.35, 1.6), n = { volcano: 80, stadium: 230, cosmic: 85, forest: 52, canal: 0, snow: 420, desert: 170 }[this.arena] * area;
     this.particles = Array.from({ length: Math.round(n) }, () => {
       const depth = rand(0.2, 1);
       const p = { x: rand(0, w), y: rand(0, h), depth, phase: rand(0, TAU), rate: rand(0.7, 1.4) };
       if (this.arena === 'volcano') p.ash = Math.random() < 0.3;
       if (this.arena === 'stadium') p.x = rand(0, w * 1.2);
+      if (this.arena === 'snow' || this.arena === 'desert') p.big = depth > 0.9 && Math.random() < 0.35;      // 少數飄在角色前面
       if (this.arena === 'cosmic') p.color = Math.random() > 0.45 ? '199,125,255' : '100,233,255';
       return p;
     });

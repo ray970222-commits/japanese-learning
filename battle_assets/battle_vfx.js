@@ -514,7 +514,7 @@ void main() {
     resize() {
       const w = this.stage.clientWidth, h = this.stage.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (w === this.width && h === this.height && dpr === this.dpr) return;
+      if (w === this.width && h === this.height && dpr === this.dpr && [this.backCtx, this.frontCtx].every((c) => c.getTransform().a === dpr)) return; // 手機從背景回來時畫布可能被清空重置，比例要重設
       this.width = w; this.height = h; this.dpr = dpr;
       [this.backCanvas, this.frontCanvas].forEach((c) => {
         c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);

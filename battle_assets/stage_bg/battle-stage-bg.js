@@ -710,10 +710,12 @@ export class BattleStageBG {
 
     this._motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this._initGL();
-    this._onLost = (e) => { e.preventDefault(); this.scenes = {}; this.programs = {}; this.gl = null; this.glCanvas.style.opacity = 0; };
-    this._onBack = () => { this._initGL(); this.setArena(this.arena, this.poster); };
+    this._onLost = (e) => { e.preventDefault(); this.scenes = {}; this.programs = {}; this.gl = null; this.glCanvas.style.opacity = 0; clearTimeout(this._redo); this._redo = setTimeout(() => this._remakeGL(), 3000); };
+    this._onBack = () => { clearTimeout(this._redo); this._initGL(); this.setArena(this.arena, this.poster); };
     this.glCanvas.addEventListener('webglcontextlost', this._onLost);
     this.glCanvas.addEventListener('webglcontextrestored', this._onBack);
+
+    for (const c of [this.canvas, this.front]) c.addEventListener('contextrestored', () => { this.dpr = 0; this.resize(); }); // 畫布被系統收回再還來時，比例會被重設
 
     this._loop = this._loop.bind(this);
     this.resize();
@@ -785,8 +787,16 @@ export class BattleStageBG {
     this._seedParticles();
   }
 
+  _remakeGL() { // 顯示中斷後，瀏覽器一直沒有把場景還回來：換一張新畫布重建
+    if (this.dead || this.gl) return;
+    const old = this.glCanvas, c = this.glCanvas = old.cloneNode(false);
+    old.removeEventListener('webglcontextlost', this._onLost); old.removeEventListener('webglcontextrestored', this._onBack);
+    c.addEventListener('webglcontextlost', this._onLost); c.addEventListener('webglcontextrestored', this._onBack);
+    old.replaceWith(c); this._onBack();
+  }
+
   destroy() {
-    this.dead = true;
+    this.dead = true; clearTimeout(this._redo);
     cancelAnimationFrame(this._frame);
     this._observer.disconnect();
     this._view?.disconnect();

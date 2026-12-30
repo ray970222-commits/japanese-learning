@@ -198,8 +198,10 @@
 /* 半血後身後的暗紫光暈，只動透明度，手機不會變燙 */
 .bm-fighter.night::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(120,50,220,.6),rgba(90,30,180,.28) 60%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
 .bm-fighter.sandy::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(226,170,80,.5),rgba(190,130,50,.24) 60%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
+/* 烈空坐：半血後身後的青金色氣流光暈 */
+.bm-fighter.skyward::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(255,214,110,.42),rgba(90,210,230,.26) 58%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
 @keyframes bm-night{from{opacity:.35}to{opacity:.95}}
-@media (prefers-reduced-motion:reduce){.bm-fighter.night::before,.bm-fighter.sandy::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.bm-fighter.night::before,.bm-fighter.sandy::before,.bm-fighter.skyward::before{animation:none}}
 
 /* 結算畫面。背景、徽章、圓珠在 battle_assets/result/（Gemini 畫，製作工具/cut_result.mjs 切圖） */
 .bm-res{--gold:#f6dca6;--soft:#b9c3df;--panel:#1b2340;position:relative;overflow:hidden;border-radius:26px;background:#1b2340;color:#f3f5fb;margin:0 0 22px;padding:0;border:0;max-width:560px}

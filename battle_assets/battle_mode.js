@@ -706,13 +706,22 @@ ${PLAYERS.map((c) => `
       if (fill) { fill.style.transform = `scaleX(${r.toFixed(4)})`; fill.className = 'bm-timer-fill' + (r <= 0.33 ? ' danger' : r <= 0.66 ? ' mid' : ''); }
       const sec = Math.ceil(leftSec) + ' 秒';
       if (num && num.textContent !== sec) num.textContent = sec;
-      if (hint) hint.textContent = r > 0.66 ? (this.state.nap && this.foe.nap.text.hint) || f.moves.crit.hint : this._bossHint(r > 0.33) || (r > 0.33 ? f.moves.med.hint : f.moves.light.hint);
+      if (hint) hint.textContent = r > 0.66 ? (this.state.nap && this.foe.nap.text.hint) || this._airHint(true) || f.moves.crit.hint : this._bossHint(r > 0.33) || (r > 0.33 ? f.moves.med.hint : f.moves.light.hint);
+    }
+
+    // 氣閘（半血前，快答沒有加成）、德爾塔氣流（半血後，連對不夠就減傷）的提醒
+    _airHint(quick) {
+      const st = this.state, F = this.final; if (st.stage !== 2) return '';
+      if (!st.rage) return quick && F.airlock ? F.airlock.text.slow : '';
+      const D = F.delta; if (!D) return '';
+      return st.combo < D.combo ? fill(D.text.slow, D.combo - st.combo) : quick ? D.text.open : '';
     }
 
     // 答得不夠快會吃虧的 BOSS，倒數條改成提醒（mid：中速區，否則是慢速區）
     _bossHint(mid) {
       const st = this.state, F = this.final; if (st.stage !== 2) return '';
       if (!mid && st.veil) return F.veil.text.slow;
+      const air = this._airHint(false); if (air) return air;
       if (!mid && F.recoil) return F.recoil.text.slow;
       return st.rage && F.evade ? F.evade.text.slow : '';
     }
@@ -1011,6 +1020,7 @@ ${PLAYERS.map((c) => `
       if (!arena || !lf || !rf) return null;
 
       if (ok) {
+        const streak = st.combo; // 這一題之前已經連對幾題
         const woke = !!st.dream; st.dream = 0; this._dreamUI();
         const J = st.jolt && this.foe.moves[st.jolt].jolt; if (J) { delete st.jolt; this._joltUI(); } else this.best = Math.max(this.best || 0, ++st.combo);
         this._gem();
@@ -1019,13 +1029,17 @@ ${PLAYERS.map((c) => `
         const tier = this.ratio > 0.66 ? 'crit' : this.ratio > 0.33 ? 'med' : 'light';
         const f = FIGHTERS[st.fighter], W = words(f), V = this.final.veil?.text;
         const baseMv = f.moves[tier];
+        // BOSS 的 airlock：半血前，快速答對的傷害跟中速一樣
+        const A = st.stage === 2 && !st.rage && tier === 'crit' && this.final.airlock, baseDmg = A ? f.moves.med.dmg : baseMv.dmg;
+        // BOSS 的 delta：半血後固定減傷，已經連對夠多題才能穿透
+        const air = st.stage === 2 && st.rage && this.final.delta, thin = air && streak < air.combo ? 1 - air.cut : 1;
         // 最終 BOSS 的偽裝會擋下第一擊；答得太慢（最弱那級）打不破，也不扣血
         const veiled = st.stage === 2 && st.veil, blocked = veiled && tier === 'light', veil = veiled && !blocked;
         // 主角光環：剩 1 HP 時，每一擊都 +50%
         const boost = lastStand(st) ? f.endure.lastStand : 1;
         // 念力屏障：快速直接貫穿並反噬，中慢速減半、打兩下才破
         const shielded = st.stage === 1 && !!st.barrier, pierce = shielded && tier === 'crit', slap = N && tier === 'crit'; // slap：快速答對，趁睡著打醒
-        const raw = Math.round(baseMv.dmg * boost), hitDmg = slap ? Math.round(raw * N.bonus) : !shielded ? raw : pierce ? raw + BARRIER.backlash : Math.round(raw * BARRIER.weak);
+        const raw = Math.round(baseDmg * boost * thin), hitDmg = slap ? Math.round(raw * N.bonus) : !shielded ? raw : pierce ? raw + BARRIER.backlash : Math.round(raw * BARRIER.weak);
         // BOSS 的 evade：半血後，中速和慢速有機率被閃掉；快速必中。連對照算
         const E = st.stage === 2 && st.rage && tier !== 'crit' && this.final.evade, dodged = !!E && Math.random() < E.odds;
         // 分身在場：跟本體各打一次。破盾的反噬只算一次；被閃掉時兩邊都落空
@@ -1056,7 +1070,7 @@ ${PLAYERS.map((c) => `
         const willMega = (MEGA[st.fighter] && !st.megaDone && st.combo >= MEGA_COMBO && !(isFinisher && st.stage === 2)); // 打倒超夢那一擊剛好湊滿 3 連擊，也要進化
         if (willMega) st.megaDue = performance.now();
 
-        this._banner(`${isFinisher ? '⚡ ' : ''}${W.use(f.short || f.name, mv.name, tier === 'crit' && !isFinisher)}`, isFinisher ? f.finBar || 'fin' : '');
+        this._banner(`${isFinisher ? '⚡ ' : ''}${W.use(f.short || f.name, mv.name, tier === 'crit' && !isFinisher && !A)}`, isFinisher ? f.finBar || 'fin' : '');
         if (isFinisher) arena.classList.add('finisher-p');
         if (mv.dash) this._dash(lf, rf, mv.dash, mv.len, (mv.reach || 0.5) + (this.foe.girth || 0)); // girth：身體特別寬的對手，衝到牠臉前就停
         if (mv.aura) this.vfx?.triggerSkill(mv.aura[0], lf, rf, mv.aura[1]); // 出招時整場的景（月亮、落花）
@@ -1085,7 +1099,7 @@ ${PLAYERS.map((c) => `
             this._pop(28, 24, `-${sting}`, K.text.tag, 'sand'); SFX.thud(); this._thud();
             if (!isFinisher) this._banner(fill(K.text.line, sting), 'sand');
           }, 320);
-          this._pop(blocked ? 76 : 80, 13, blocked ? V.blocked : `-${pierce && !isFinisher ? raw : main}`, blocked ? V.blockedSub : veil ? (boost > 1 ? fill(V.brokenBoost, plus(boost)) : V.broken) : isFinisher ? W.finish : shielded && !pierce ? BARRIER.text.weak : slap ? N.text.wakeTag : boost > 1 ? W.stand(plus(boost)) : (tier === 'crit' ? W.crit : W.hit), mv.pop);
+          this._pop(blocked ? 76 : 80, 13, blocked ? V.blocked : `-${pierce && !isFinisher ? raw : main}`, blocked ? V.blockedSub : veil ? (boost > 1 ? fill(V.brokenBoost, plus(boost)) : V.broken) : isFinisher ? W.finish : shielded && !pierce ? BARRIER.text.weak : slap ? N.text.wakeTag : A ? A.text.tag : thin < 1 ? air.text.tag : air && streak === air.combo ? air.text.line : boost > 1 ? W.stand(plus(boost)) : (tier === 'crit' ? W.crit : W.hit), mv.pop);
           if (isFinisher) {
             // 破盾同時擊倒：碎裂前三格播完直接倒地，不會站回來
             const fall = () => this.mSprite?.play('ko', { holdLast: true, onFrame: st.stage === 2 && this.final.koCool !== undefined ? (i) => { if (i === this.final.koCool && this.mSprite) this.mSprite.heat = null; } : null });
@@ -1105,7 +1119,8 @@ ${PLAYERS.map((c) => `
             const crumble = () => this._banner(BARRIER.text.broken, 'guard');
             if (crash) this._crash((i) => { if (i === 2 && pierce) backlash(); if (i === 1 && !pierce) crumble(); });
             else {
-              this.mSprite?.play(st.stage === 2 && tier === 'crit' ? 'hurt_big' : 'hurt', { loop: false, onDone: toRage ? () => this._awaken() : opens ? () => this._openBarrier() : dozes ? () => this._sleep() : null });
+              this.mSprite?.play((this.foe.reform ? st.rage && !toRage : st.stage === 2 && tier === 'crit') ? 'hurt_big' : 'hurt', { // reform：半血後換一個樣子的 BOSS，hurt_big 是換過之後的受傷圖
+                loop: false, onDone: toRage ? () => this._awaken() : opens ? () => this._openBarrier() : dozes ? () => this._sleep() : null });
               if (N) this._banner(slap ? N.text.wake : N.text.up, 'sand');
               if (pierce) this._later(backlash, 320); else if (broke) crumble();
             }
@@ -1334,9 +1349,9 @@ ${PLAYERS.map((c) => `
       const { dmg, isFinisher, saved, parried } = this._takeHit(raw + bite), main = Math.min(dmg, raw), extra = dmg - main;
       const first = st.rage && !st.fury && !F.vent; if (st.rage) st.fury = true;
       // 時間到、或半血後第一次反擊，用大招；其他照比重抽，不連續兩次同一招
-      let id = F.big;
+      let id = (st.rage && F.reform) || F.big; // reform：換過樣子之後的大招
       if (!isTimeout && !first && !isFinisher) {
-        const pool = Object.keys(F.moves).filter((k) => k !== st.lastBoss), w = (k) => F.moves[k].odds[st.rage ? 1 : 0];
+        const w = (k) => F.moves[k].odds[st.rage ? 1 : 0], can = Object.keys(F.moves).filter(w), pool = can.length > 1 ? can.filter((k) => k !== st.lastBoss) : can;
         let r = Math.random() * pool.reduce((a, k) => a + w(k), 0); id = pool.find((k) => (r -= w(k)) < 0) || pool[0];
       }
       const mv = F.moves[id], sheet = mv.sheet, len = (MANIFEST?.[F.char]?.[sheet]?.dur || [1300]).reduce((a, b) => a + b, 0);

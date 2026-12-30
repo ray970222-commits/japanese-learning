@@ -34,11 +34,11 @@ rt{font-size:.55em;color:var(--sub);font-weight:500}.nofuri rt{display:none}
 <body>
 <style>
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav .in{display:flex;gap:clamp(10px,4.5vw,22px);align-items:center}
+nav .in{display:flex;gap:clamp(8px,3.4vw,22px);align-items:center}
 nav a{color:var(--ink);text-decoration:none;padding:11px 0;border-bottom:3px solid transparent;white-space:nowrap}
 nav a.on{border-color:var(--red);font-weight:700}
 </style>
-<nav><div class="in"><a href="#home">路線圖</a><a href="#kana">五十音</a><a href="#more">加強</a><a href="#quiz">測驗</a><a href="#words">生詞本</a></div></nav>
+<nav><div class="in"><a href="#home">路線圖</a><a href="#kana">五十音</a><a href="#more">加強</a><a href="#quiz">測驗</a><a href="#n5" aria-label="N5 檢定">N5</a><a href="#words">生詞本</a></div></nav>
 
 <main id="v-home">
 <style>
@@ -176,6 +176,25 @@ button.k:hover{color:var(--link)}.k.playing{box-shadow:inset 0 0 0 2px var(--red
 .rs .say{border:0;padding-block:6px}.nx{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;margin-top:8px}.nx .btn{width:100%;max-width:420px;min-height:52px}
 </style>
 <div class="in pad" id="quiz"></div></main>
+
+<main id="v-n5" hidden>
+<style>
+#n5 section{padding-top:30px}#n5 .menu{margin-top:12px}#n5 .sh{margin-top:26px}#n5 .menu em{flex:none}
+.mb{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.mb em{color:var(--link)}
+.tg{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--red);text-underline-offset:6px}
+#n5 .qw.s{font-size:21px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.9}#n5 .gap{min-width:2.6em;margin:0 3px}#n5 .st{color:var(--redt);min-width:2.2em}
+.pp{border:1px solid var(--line);padding:14px 16px;margin-top:14px;font-size:18px;line-height:2;word-break:keep-all;overflow-wrap:anywhere}.pp p+p{margin-top:8px}.pt{font-weight:700;font-size:19px}.pp table{width:100%;font-size:16px}.pp .scroll{margin:8px 0 10px}.pp td,.pp th{overflow-wrap:normal}
+.bx{display:inline-block;min-width:2.4em;border:1px solid var(--sub);text-align:center;line-height:1.4;font-size:16px;margin:0 3px}.bx.on{border:3px solid var(--red)}
+.pic svg{display:block;width:100%;max-width:440px;height:auto;margin-top:12px}
+#n5 .op{display:flex;gap:12px;align-items:baseline;word-break:keep-all;overflow-wrap:anywhere}#n5 .op small{color:var(--sub);font-size:14px}#n5 .op[aria-pressed=true]{border:2px solid var(--link);color:var(--link);font-weight:700}
+.ops3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}#n5 .ops3 .op{margin:0;justify-content:center;font-size:22px}
+.grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.grid button{width:36px;height:36px;border:1px solid var(--line);text-align:center;font-size:14px}.grid .dn{background:var(--line)}.grid .on{border:3px solid var(--red)}
+.nx.two{display:flex;gap:10px}.nx.two .btn{flex:1}
+#n5 .fu{font-size:19px;line-height:1.9;margin-top:10px}#n5 .sub,.tz{color:var(--sub)}#n5 details p{color:inherit;padding-left:0;font-size:16px}#n5 details .pp p{padding:0;font-size:17px}#n5 details p.tz{color:var(--sub);padding-top:10px}
+#n5 .rv .rs{border:0;margin:0;padding:0 0 14px}#n5 .rv summary{line-height:1.6}
+.tr{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}#n5 .tr .say{padding:6px 0}#n5 .tr .say [lang=ja]{font-size:18px;line-height:1.8}#n5 .tr .d>b{padding-top:9px}.tr .hit [lang=ja]{color:var(--link);font-weight:700}
+</style>
+<div class="in pad" id="n5"></div></main>
 
 <main id="v-words" hidden><div class="in pad">
 <h1>生詞本</h1>
@@ -602,14 +621,150 @@ function qend(stop){const n=stop?Q.n0:Q.n,ms=[...new Map(Q.miss.map(q=>[qkey(q),
   $('quiz').innerHTML=`${hd||`<h1>${fg?'答對':'第一次就答對'} ${Q.ok} 題</h1>`}<p style="margin-top:8px">這輪${stop?'做了':'共'} ${n} 題。${ms.length?'下面是答錯的，點日文再聽一次。':'全部答對了。'}</p><div class="wl">${ms.map(row).join('')}</div><div class="end" style="padding-top:26px"><button class="btn main" id="qag">${fg?'再打一場':'再來 10 題'}</button><button class="btn" id="qch">換題型或範圍</button></div>`;
   if(hd)bsafe(()=>BQ().playResult());Q=null;$('qag').onclick=begin;$('qch').onclick=()=>{qsetup();scrollTo(0,0)}}
 
+/* 插圖：發話表現的情境和看圖題 */
+function pic(k){
+  const S='stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"',N=`fill="none" ${S}`,W=`fill="var(--bg)" ${S}`,K='fill="var(--ink)"',B='var(--blue)',R='var(--red)',G='var(--line)';
+  const svg=(b,t,h=190)=>`<svg viewBox="0 0 320 ${h}" role="img" aria-label="${t}">${b}</svg>`;
+  const arrow=(x,y=4)=>`<path d="M${x} ${y}v14m-7-6l7 9 7-9" fill="none" stroke="${R}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // 人：x 是中心，m 男 f 女 o 老奶奶；c 衣服顏色
+  const who=(x,t,c=G,y=52,leg=1)=>`<g transform="translate(${x} ${y})">${leg?`<path d="M-9 72v52M9 72v52M-9 124h-7M9 124h7" ${N}/>`:''}${t=='f'?`<path d="M-20 24V-2a20 21 0 0 1 40 0v26z" ${K}/>`:''}<path d="M-23 78V44q0-19 23-19t23 19v34z" fill="${c}" ${S}/><circle r="17" ${W}/>${t=='m'?`<path d="M-17-1a17 17 0 0 1 34 0q-6-9-17-9t-17 9z" ${K}/>`:t=='f'?`<path d="M-17 0a17 17 0 0 1 34 0q-13-2-17-10-4 8-17 10z" ${K}/>`:`<path d="M-17 0a17 17 0 0 1 34 0q-6-8-17-8t-17 8z" fill="${G}" ${S}/><circle cy="-21" r="6" fill="${G}" ${S}/>`}<circle cx="-6" cy="3" r="1.8" ${K}/><circle cx="6" cy="3" r="1.8" ${K}/><path d="M-4 9q4 3 8 0" ${N}/></g>`;
+  const say=(x,y,w,h,tx,in_)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" ${W}/><circle cx="${tx}" cy="${y+h+7}" r="4" ${W}/>${in_}`;
+  const bag=(x,y,w,h,c)=>`<path d="M${x+w*.3} ${y}v-8q0-6 6-6h${w*.4-12}q6 0 6 6v8" ${N}/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}" ${S}/>`;
+  const T=(x,y,s,z=15)=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" fill="var(--ink)" lang="ja" font-weight="700">${s}</text>`;
+  const star=(x,y,r,c)=>`<path d="M${[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.42:r;return (x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}).join('L')}z" fill="${c}"/>`;
+  const cat=(x,y)=>`<path d="M${x-12} ${y}q0-14 12-14h8l2-6 4 5h5l4-5 1 9q0 11-12 11z" ${K}/><path d="M${x-12} ${y-2}q-9-2-7-11" ${N}/>`;
+  const table=(x,w,y=138)=>`<path d="M${x} ${y}h${w}M${x+10} ${y}v38M${x+w-10} ${y}v38" ${N}/>`;
+  const P={
+  eat:()=>svg(arrow(160)+who(160,'m',B,50,0)+`<rect x="70" y="124" width="180" height="10" ${W}/><path d="M84 134v44M236 134v44" ${N}/><path d="M138 108h40q0 16-20 16t-20-16z" ${W}/><path d="M142 108q4-12 16-12t16 12z" ${W}/><path d="M192 122l26-12M194 126l28-9" ${N}/><path d="M92 112h26q0 12-13 12t-13-12z" ${W}/>`,'一個人坐在桌前，桌上有飯和筷子'),
+  rest:()=>svg(arrow(86)+who(86,'f',B,56,0)+table(40,130,134)+who(250,'m',G)+`<path d="M236 92h28v38h-28z" ${W}/>`+say(136,10,54,56,124,`<path d="M151 22h24l-4 34h-16z" ${N}/><path d="M153 36h20l-2 20h-16z" fill="${B}"/>`),'客人坐在餐廳裡，想著一杯水，旁邊站著店員'),
+  book:()=>svg(arrow(80)+who(80,'m',B)+who(240,'f',G)+`<rect x="186" y="96" width="38" height="48" rx="3" ${W}/><path d="M193 96v48" ${N}/>${T(208,125,'辞書',13)}`,'兩個人站著，對方手上拿著一本字典'),
+  train:()=>svg(`<path d="M10 34h300" ${N}/><rect x="24" y="44" width="70" height="42" rx="6" ${W}/><path d="M20 126h150v22H20zM20 148v30M170 148v30" ${W}/>`+arrow(130,10)+who(130,'m',B,62)+`<path d="M238 34v22" ${N}/><circle cx="238" cy="62" r="7" ${N}/>`+who(252,'o',G,66),'電車上，一個人從座位站起來，前面站著老奶奶',196),
+  office:()=>svg(arrow(74)+who(74,'m',B)+bag(100,118,34,26,'var(--bg)')+who(238,'f',G,58,0)+table(180,124)+`<path d="M196 136v-24h30v24" ${W}/><circle cx="160" cy="34" r="19" ${W}/><path d="M160 22v12l0 12" ${N}/>`,'傍晚六點的公司，一個人拿著包包要離開，同事還在座位上'),
+  wed:()=>svg(arrow(62)+who(62,'m',B)+who(196,'m',G)+who(252,'f','var(--bg)')+`<path d="M224 34q-13-11-9-19 5-6 9 1 4-7 9-1 4 8-9 19z" fill="${R}"/>`+star(150,40,8,R)+star(284,30,7,R),'一個人對著要結婚的兩個朋友說話'),
+  road:()=>svg(arrow(80)+who(80,'f',B)+who(250,'m',G)+say(112,12,86,56,104,`<rect x="128" y="24" width="54" height="30" ${N}/>${T(155,46,'駅',19)}`)+`<path d="M104 104l26-8v26l-26 8z" ${W}/>`,'一個人拿著地圖，想知道車站在哪裡，旁邊有路人'),
+  bags:()=>svg(arrow(80)+who(80,'m',B)+who(236,'o',G)+bag(180,112,40,46,'var(--bg)')+bag(254,112,40,46,'var(--bg)')+`<path d="M210 78l-10 20M262 78l12 20" ${N}/>`,'老奶奶兩手拿著很大的行李，旁邊站著一個人'),
+  shoe:()=>svg(arrow(80)+who(80,'f',B)+who(258,'m',G)+`<path d="M136 146h80v30h-80z" ${W}/><path d="M146 146v-16h13q4 8 20 9 9 1 9 7z" ${W}/><path d="M166 137l4-5M172 139l4-5" ${N}/>${T(176,166,'5,000円',12)}`,'鞋店裡，一個人看著架上的鞋子，旁邊是店員'),
+  sick:()=>svg(arrow(70)+who(70,'m',B)+`<path d="M150 176v-66M150 156h156v20" ${N}/><rect x="152" y="118" width="40" height="18" rx="8" ${W}/><path d="M192 156v-14q0-14 20-14h74q20 0 20 14v14z" fill="${G}" ${S}/><circle cx="178" cy="112" r="17" ${W}/><path d="M161 111a17 17 0 0 1 34 0q-6-9-17-9t-17 9z" ${K}/><path d="M168 114l6 2M188 114l-6 2M174 124q4-3 8 0" ${N}/><path d="M185 122l20-8" stroke="${R}" stroke-width="4" stroke-linecap="round"/>`,'朋友躺在床上量體溫，旁邊站著一個人'),
+  door:()=>svg(`<path d="M30 176V30h64v146" ${W}/><circle cx="84" cy="106" r="3" ${K}/>`+arrow(130)+who(130,'m',B)+bag(150,104,30,30,'var(--bg)')+who(250,'f',G),'早上在家門口，一個人背著書包要出門，家人在旁邊'),
+  win:()=>svg(`<rect x="200" y="24" width="92" height="84" ${W}/><path d="M200 24l-22 12v84l22-12z" ${W}/><path d="M176 52q-12-6-24 0t-24 0M172 72q-12-6-24 0t-24 0" stroke="${B}" stroke-width="3" fill="none"/>`+arrow(76)+who(76,'f',B)+`<path d="M44 90l-6 5 6 5-6 5M108 90l6 5-6 5 6 5" ${N}/>`+who(256,'m',G,66),'窗戶開著，風吹進來，一個人很冷，窗邊有另一個人',196),
+  room2:()=>svg(`<path d="M120 176V24h74v152" ${W}/><circle cx="184" cy="104" r="3" ${K}/><rect x="133" y="38" width="48" height="22" ${W}/>${T(157,54,'先生',14)}`+arrow(74)+who(74,'m',B)+who(258,'f',G,58,0)+table(212,96),'一個人站在寫著「先生」的門前，老師在裡面'),
+  film:()=>svg(arrow(74)+who(74,'f',B)+who(256,'m',G)+say(112,10,96,66,102,`<rect x="126" y="22" width="68" height="40" ${N}/><path d="M152 32l18 10-18 10z" fill="${B}"/>`),'兩個人站著，其中一個人想著看電影'),
+  foot:()=>svg(`<path d="M20 34h280" ${N}/>`+arrow(130)+who(130,'m',B)+who(186,'f',G)+star(158,172,15,R),'電車上，一個人踩到旁邊的人的腳'),
+  map:()=>{const b=(x,y,t)=>`<rect x="${x}" y="${y}" width="50" height="34" ${W}/>${T(x+25,y+24,t,18)}`;return svg(`<path d="M140 0v230M140 70h180M140 150h180M0 70h140M0 150h140" stroke="var(--line)" stroke-width="30"/>`+b(186,94,'ア')+b(186,14,'ウ')+b(186,172,'イ')+b(56,14,'エ')+`<path d="M140 222v-22m-7 8l7-10 7 10" fill="none" stroke="${R}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`+T(140,248,'ここ',14),'地圖：從下面往上走，有兩個十字路口，四棟建築 ア、イ、ウ、エ',256)},
+  bag:()=>svg([['ア',38,54,74,56,'var(--ink)',0,1],['イ',198,54,74,56,'var(--ink)',1,0],['ウ',38,170,74,56,'var(--bg)',1,0],['エ',214,182,44,36,'var(--ink)',1,0]].map(([t,x,y,w,h,c,s,p])=>bag(x,y,w,h,c)+(s?star(x+w/2,y+h/2,w>50?14:10,c=='var(--bg)'?'var(--ink)':'var(--bg)'):'')+(p?`<rect x="${x+16}" y="${y+22}" width="${w-32}" height="24" fill="none" stroke="var(--bg)" stroke-width="2.4"/>`:'')+T(x-18,y+20,t,17)).join(''),'四個包包：ア 黑色大的有口袋，イ 黑色大的有星星，ウ 白色大的有星星，エ 黑色小的有星星',240),
+  desk:()=>svg(`<path d="M30 100h110M40 100v70M130 100v70" ${N}/><path d="M178 60v110M178 118h40M218 118v52" ${N}/>${cat(200,116)}<rect x="250" y="24" width="56" height="148" ${W}/><path d="M250 60h56M250 98h56M250 136h56" ${N}/><path d="M256 60V36M262 60V34M268 60V38M256 98V72M264 98V74" ${N}/>`+[['ア',86,88],['イ',86,148],['ウ',204,90],['エ',290,88]].map(([t,x,y])=>`<circle cx="${x}" cy="${y-6}" r="12" ${W}/>${T(x,y-1,t,14)}`).join(''),'房間：ア 桌上，イ 桌子下面，ウ 椅子上（有貓），エ 書架'),
+  room:()=>{const r=(ox,oy,t,dx,bx,tv,cb)=>`<g transform="translate(${ox} ${oy})"><rect x="22" y="2" width="128" height="100" ${W}/><rect x="60" y="8" width="42" height="24" ${N}/><path d="M81 8v24" ${N}/><path d="M${dx} 56h36M${dx+4} 56v30M${dx+32} 56v30" ${N}/><path d="M${bx} 86V62M${bx} 76h34v10" ${N}/>${cb?cat(bx+18,75):cat(dx+18,55)}${tv?`<rect x="${dx-32}" y="46" width="24" height="18" ${W}/><path d="M${dx-26} 68h12" ${N}/>`:''}${T(9,18,t,16)}</g>`;return svg(r(4,4,'ア',62,108,0,1)+r(164,4,'イ',62,26,0,1)+r(4,114,'ウ',62,108,0,0)+r(164,114,'エ',62,108,1,1),'四個房間的圖',222)}};
+  return P[k]?.()||''}
+/* N5 檢定：題型和題數照官方公布的 14 種大題，題目是另外寫的 */
+const NT=[['K','漢字讀法','漢字読み','看漢字，選讀音',0],['H','漢字書寫','表記','看假名，選正確的漢字或片假名',0],['B','前後關係','文脈規定','看句子，選適合的單字',0],['P','近義替換','言い換え類義','選意思最接近的句子',0],
+['G','文法形式','文の文法1','選助詞和句型',1],['O','排句子（★）','文の文法2','把四個詞排好，選 ★ 的位置',1],['T','文章文法','文章の文法','在短文的空格裡選文法',1],['S','短篇閱讀','内容理解（短文）','約 80 字的留言或短文',1],['M','中篇閱讀','内容理解（中文）','約 250 字的文章，兩題',1],['I','找資料','情報検索','看表格或傳單找答案',1],
+['L1','問題理解','課題理解','聽對話，選接下來要做的事',2],['L2','重點理解','ポイント理解','先看問題，再聽原因、時間等重點',2],['L3','看圖說話','発話表現','看圖，選該說哪一句',2],['L4','即時回答','即時応答','聽一句話，選怎麼回答',2]];
+const NS=[['文字、語彙','文字・語彙',20],['文法、閱讀','文法・読解',40],['聽力','聴解',30]],NTM=Object.fromEntries(NT.map(t=>[t[0],t]));
+const NK=new Set('一二三四五六七八九十百千万円年月日火水木金土時分半今先来毎午前後中外上下左右東西南北人男女子父母友名国語学校生本車電山川天気雨空花店駅道会社口目耳手足大小高安新古長白多少行出入間週何食飲見聞読書話言立休買');
+let N5=null,np=null,ne=null,nti=0,nf=false;
+try{ne=JSON.parse(localStorage.getItem('jp28-n5')||'null')}catch(e){}
+const nsave=()=>{try{ne?localStorage.setItem('jp28-n5',JSON.stringify(ne)):localStorage.removeItem('jp28-n5')}catch(e){}};
+// 考試寫法：N5 會考的漢字寫漢字，其他寫假名
+const nx=t=>nf?ruby(t):t.replace(RB,(m,k,r)=>[...k].every(c=>NK.has(c))?k:r);
+const nj=t=>`<span lang="ja">${nx(t).replace(/（　）/g,'<span class="gap">　</span>')}</span>`;
+const isL=q=>q.t[0]=='L',nfile=q=>`n${q.n}${q.t}`;
+const nord=q=>{const a=(q.t=='O'?q.c:q.o).map((_,i)=>i);return /^[アイウエ]$/.test(q.o?.[0]||'')?a.sort((x,y)=>q.o[x]<q.o[y]?-1:1):shuf(a)};
+const nok=q=>q.t=='O'?q.s:0;
+const nopt=(q,i)=>q.t=='O'?q.c[i]:q.o[i];
+const npass=(q,cur)=>q.t=='I'?`<div class="pp"><p class="pt">${nj(q.h)}</p><div class="scroll"><table>${q.tb.map((r,i)=>`<tr>${r.map(c=>i?`<td>${nj(c)}</td>`:`<th>${nj(c)}</th>`).join('')}</tr>`).join('')}</table></div><p>${nj(q.nt)}</p></div>`:q.p?`<div class="pp">${q.p[0].split('/').map(s=>`<p>${nj(s).replace(/\[(\d)\]/g,(m,n)=>`<b class="bx${n==cur?' on':''}">${n}</b>`)}</p>`).join('')}</div>`:'';
+const NASK={K:'畫線的字怎麼唸？',H:'畫線的字怎麼寫？',B:'空格要放哪個字？',P:'哪一句的意思最接近？',G:'空格要放哪個？',O:'★ 的位置要放哪個？',L1:'先看選項，再聽對話',L2:'先看選項，再聽對話',L3:'看圖，聽三個說法。紅色箭頭指的人該說哪一句？',L4:'聽一句話，再聽三個回答'};
+function nq(q){const t=q.t,ask=q.t=='T'?`空格 ${q.g} 要放哪個？`:NASK[t];let h='';
+  if(t=='K'||t=='H')h=`<p class="qw s">${nj(q.a)}<u class="tg" lang="ja">${q.x}</u>${nj(q.b)}</p>`;
+  if(t=='B'||t=='G'||t=='P')h=`<p class="qw s">${nj(q.q)}</p>`;
+  if(t=='O')h=`<p class="qw s">${nj(q.a)}${q.c.map((_,i)=>`<span class="gap st">${i==q.s?'★':'　'}</span>`).join(' ')}${nj(q.b)}</p>`;
+  if(q.p&&t!='O')h=npass(q,q.g);
+  if('SMI'.includes(t))h+=`<p class="qw s">${nj(q.q)}</p>`;
+  if(q.g5)h+=`<div class="pic">${pic(q.g5)}</div>`;
+  return (ask?`<p class="ask">${ask}</p>`:'')+h}
+const nol=(q,o,sel)=>q.t=='L3'||q.t=='L4'?`<div class="ops3">${o.map((x,n)=>`<button class="op" data-o="${n}" aria-pressed="${sel===n}">${n+1}</button>`).join('')}</div>`:`<div class="${o.some(x=>pl(nopt(q,x)).length>9)?'':'ops'}">${o.map((x,n)=>`<button class="op" data-o="${n}" aria-pressed="${sel===n}"><small>${n+1}</small>${nj(nopt(q,x))}</button>`).join('')}</div>`;
+/* 解說 */
+function nwhy(q,o,sel){const ok=sel!=null&&o[sel]==nok(q),f=nfile(q),J=t=>ja(t),say=(k,j,z)=>`<button class="say" data-a="${f}/${q.i}${k}">${J(j)}<span class="t">${z}</span></button>`;let h='';
+  const full=q.t=='K'||q.t=='H'?J(q.a)+`<b lang="ja">${q.t=='K'?q.x:q.o[0]}</b>`+J(q.b):q.t=='O'?J(q.a+q.c.join(' ')+' '+q.b):q.t=='B'||q.t=='G'?J(q.q.replace('（　）',q.o[0])):q.t=='P'?J(q.o[0]):'';
+  if(q.t[0]!='L'||q.t=='L1'||q.t=='L2')h+=`<p>正解：${J(nopt(q,nok(q)))}${sel!=null&&!ok?`　你選的：${J(nopt(q,o[sel]))}`:''}</p>`;
+  if(full)h+=`<p class="fu">${full}</p><p class="sub">${q.z}</p>`;
+  h+=`<p>${mix(q.w)}</p>`;
+  if(q.p)h+=`<details><summary>看原文和翻譯</summary>${q.p[0]?`<div class="pp">${q.p[0].split('/').map(s=>`<p>${J(s.replace(/\[(\d)\]/g,(m,n)=>{const y=N5.find(y=>y.t=='T'&&y.n==q.n&&y.g==n);return `〔${y?y.o[0]:n}〕`}))}</p>`).join('')}</div>`:''}<p class="tz">${q.p[1]}</p></details>`;
+  if(q.t=='L1'||q.t=='L2')h+=`<div class="tr">${say('s',...q.s)}${say('q',...q.q)}${q.d.map((d,i)=>`<div class="d ${d[0]=='F'?'B':''}"><b>${d[0]=='F'?'女':'男'}</b>${say('d'+i,d[1],d[2])}</div>`).join('')}</div>`;
+  if(q.t=='L3'||q.t=='L4')h+=`<div class="tr">${say('q',...q.q)}${o.map((x,n)=>`<div class="d"><b>${n+1}</b><button class="say${x==0?' hit':''}" data-a="${f}/${q.i}o${x}">${J(q.o[x])}${x==0?'<span class="t">正解</span>':n===sel?'<span class="t">你選的</span>':''}</button></div>`).join('')}</div>`;
+  return h}
+/* 聽力：照考試的順序放。回傳 true 代表整題播完 */
+async function nplay(q,o){const f=nfile(q),i=q.i,L=[];
+  if(q.t=='L1'||q.t=='L2'){L.push([i+'s',500],[i+'q',q.t=='L2'?4000:1200]);q.d.forEach((_,k)=>L.push([i+'d'+k,350]));L.push([i+'q',0]);L[L.length-2][1]=900}
+  else{L.push([i+'q',900]);o.forEach((x,n)=>L.push([n+1+'',150],[i+'o'+x,700]))}
+  await load(f);
+  for(const [k,g] of L){if(!await play(f,k,null))return false;const t=tok;await new Promise(r=>setTimeout(r,g));if(t!==tok)return false}
+  return true}
+const nstop=()=>{++tok;au.pause();mark(null)};
+const nst=k=>get('n5-'+k),ncnt=t=>{const L=N5.filter(q=>q.t==t);return [L.filter(q=>nst(q.i)==1).length,L.length]};
+function n5(p){const m=$('n5');clearInterval(nti);
+  if(!N5){m.innerHTML='<h1>N5 檢定</h1><p style="margin-top:8px">載入中…</p>';load('n5').then(x=>{N5=x;if(!$('v-n5').hidden)n5(p)}).catch(()=>{m.innerHTML='<h1>N5 檢定</h1><p style="margin-top:8px">題目沒有載入，請檢查網路後重新整理。</p>'});return}
+  const e=/^exam-([123])$/.exec(p);if(e)return ne&&ne.n==e[1]?nexam():nover(+e[1]);
+  if(p=='wrong'||NTM[p])return nstart(p);
+  const bad=N5.filter(q=>nst(q.i)===0).length;
+  m.innerHTML=`<h1>N5 檢定</h1><p style="margin-top:8px">照日檢 N5 的 14 種題型出的練習。題型和考試一樣，題目是另外寫的，不是官方考題。</p>
+  <section><div class="head"><h2>模擬考</h2><span>一回 67 題，約 90 分鐘</span></div><p>三個部分可以分開考。會計時，聽力只放一次，交卷後才看答案。</p><ul class="menu">${[1,2,3].map(n=>{const r=[0,1,2].map(s=>get(`n5e-${n}-${s}`)),d=r.filter(Boolean),on=ne&&ne.n==n;return `<li><a href="#n5-exam-${n}"><span><b>第 ${n} 回</b><small>${on?`${NS[ne.s][0]}考到一半，點進去繼續`:d.length==3?'三個部分都考過了':d.length?`考過 ${d.length} 個部分`:'還沒考'}</small></span><em>${d.length?`${d.reduce((a,x)=>a+x.ok,0)}／${d.reduce((a,x)=>a+x.n,0)}`:''}</em></a></li>`}).join('')}</ul></section>
+  <section><div class="head"><h2>分題型練習</h2><span>不計時，答完馬上看解說</span></div>${bad?`<ul class="menu"><li><a href="#n5-wrong"><span><b>重做錯的題目</b><small>答對就會拿掉</small></span><em>${bad} 題</em></a></li></ul>`:''}${NS.map((s,i)=>`<h3 class="sh">${s[0]}</h3><ul class="menu">${NT.filter(t=>t[4]==i).map(t=>{const [a,b]=ncnt(t[0]);return `<li><a href="#n5-${t[0]}"><span><b>${t[1]}</b><small>${t[3]}（<span lang="ja">${t[2]}</span>）</small></span><em>${a?`答對 ${a}／${b}`:`${b} 題`}</em></a></li>`}).join('')}</ul>`).join('')}</section>
+  <section><h2>考試怎麼算分</h2><p style="margin-top:8px">滿分 180 分，80 分及格。「文字、語彙、文法、閱讀」合起來 120 分，至少要 38 分；聽力 60 分，至少要 19 分。三個條件都過才算合格。</p><p style="margin-top:8px">正式考試的分數會依當次難度換算，所以這裡只列答對幾題，不換算成考試分數。</p><p style="margin-top:8px;color:var(--sub)">聽力是電腦合成的：VOICEVOX:四国めたん、VOICEVOX:玄野武宏、VOICEVOX:春日部つむぎ。</p></section>`}
+const ntool=()=>`<button class="btn" id="nfu" aria-pressed="${nf}">漢字加假名</button>`;
+const ntg=f=>{$('nfu').onclick=()=>{nf=!nf;f()}};
+/* 分題型練習 */
+function nstart(t){let L=t=='wrong'?N5.filter(q=>nst(q.i)===0):N5.filter(q=>q.t==t);if(!L.length){np=null;location.hash='n5';return}
+  if(!'TSM'.includes(t)&&t!='wrong'){const v=q=>{const s=nst(q.i);return s===0?0:s==null?1:2};L=shuf(L).sort((a,b)=>v(a)-v(b)).slice(0,10)}
+  np={t,L:L.map(q=>({q,o:nord(q)})),i:0,ok:0,miss:[]};ndraw();scrollTo(0,0)}
+function ndraw(){const c=np.L[np.i],m=$('n5');nstop();if(!c)return nend();const q=c.q,t=NTM[q.t];
+  m.innerHTML=`<div class="qhd"><a href="#n5" class="back">結束練習</a><span>${t[1]}　${np.i+1}／${np.L.length}</span></div><div class="qbar"><i style="width:${np.i/np.L.length*100}%"></i></div>${nq(q)}<div class="qt">${isL(q)?'<button class="btn main" id="npl">播放</button>':''}${ntool()}</div>${nol(q,c.o,c.a)}<div id="nr" aria-live="polite"></div>`;
+  ntg(()=>{const y=scrollY;const a=c.a;ndraw();if(a!=null)nshow(c,a);scrollTo(0,y)});
+  if(isL(q)){const b=$('npl');b.onclick=async()=>{nstop();b.textContent='從頭播放';try{await nplay(q,c.o)}catch(e){b.textContent='聲音沒有載入，再按一次'}};load(nfile(q)).catch(()=>{});if(np.i&&c.a==null)b.click()}
+  m.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(c.a!=null)return;c.a=+b.dataset.o;const ok=c.o[c.a]==nok(q);ok?np.ok++:np.miss.push(c);put('n5-'+q.i,ok?1:0);nstop();nshow(c,c.a);$('nn').scrollIntoView({block:'nearest'})})}
+function nmark(box,c){box.querySelectorAll('[data-o]').forEach((b,i)=>{b.removeAttribute('aria-pressed');if(c.o[i]==nok(c.q))b.classList.add('ok');else if(i==c.a)b.classList.add('bad')})}
+function nshow(c,a){const ok=c.o[a]==nok(c.q);nmark($('n5'),c);
+  $('nr').innerHTML=`<div class="rs ${ok?'yes':'no'}"><h3>${ok?'答對了':'答錯了'}</h3>${nwhy(c.q,c.o,a)}</div><div class="nx"><button class="btn main" id="nn">${np.i+1<np.L.length?'下一題':'看結果'}</button></div>`;
+  $('nn').onclick=()=>{np.i++;ndraw();scrollTo(0,0)}}
+const nrev=L=>L.map(c=>`<details class="rv"><summary>${NTM[c.q.t][1]}：<span lang="ja">${pl(c.q.t=='K'||c.q.t=='H'?c.q.a+c.q.x+c.q.b:c.q.t=='O'?c.q.a+'＿ ＿ ＿ ＿ '+c.q.b:c.q.t=='T'?`空格 ${c.q.g}`:Array.isArray(c.q.q)?c.q.q[0]:c.q.q)}</span>${c.a==null?'（沒作答）':''}</summary><div class="rs">${c.q.g5?`<div class="pic">${pic(c.q.g5)}</div>`:''}${nwhy(c.q,c.o,c.a)}</div></details>`).join('');
+function nend(){const p=np;$('n5').innerHTML=`<h1>答對 ${p.ok} 題</h1><p style="margin-top:8px">這輪共 ${p.L.length} 題。${p.miss.length?'下面是答錯的，點開看解說。':'全部答對了。'}</p><div style="margin-top:16px">${nrev(p.miss)}</div><div class="end" style="padding-top:26px"><button class="btn main" id="nag">再練一輪</button><a class="btn" href="#n5" style="text-decoration:none;color:inherit">回 N5 檢定</a></div>`;
+  $('nag').onclick=()=>nstart(p.t);scrollTo(0,0)}
+/* 模擬考 */
+const nlist=(n,s)=>NT.filter(t=>t[4]==s).flatMap(t=>N5.filter(q=>q.t==t[0]&&q.n==n));
+function nover(n){const m=$('n5'),R=[0,1,2].map(s=>get(`n5e-${n}-${s}`));
+  m.innerHTML=`<a class="back" href="#n5">回 N5 檢定</a><h1>模擬考第 ${n} 回</h1><p style="margin-top:8px">開始後就計時，中途離開時間還是會繼續走，時間到會自動交卷。聽力請先戴耳機或打開聲音。</p>${ne?`<p class="note">第 ${ne.n} 回的「${NS[ne.s][0]}」還沒交卷。開始新的，那一份就會取消。<a href="#n5-exam-${ne.n}" style="color:var(--link)">回去繼續</a></p>`:''}
+  <ul class="menu">${NS.map((s,i)=>{const L=nlist(n,i),r=R[i];return `<li><button class="mb" data-s="${i}"><span><b>${s[0]}</b><small>${L.length} 題，${s[2]} 分鐘${r?`。上次答對 ${r.ok} 題`:''}</small></span><em>${r?'再考一次':'開始'}</em></button></li>`}).join('')}</ul>${R.some(Boolean)?`<section><h2>各題型答對的題數</h2><div class="scroll"><table>${NT.filter(t=>R[t[4]]).map(t=>`<tr><th>${t[1]}</th><td>${(R[t[4]].t[t[0]]||[0,0]).join('／')}</td></tr>`).join('')}</table></div></section>`:''}`;
+  m.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=+b.dataset.s;ne={n,s,i:0,L:nlist(n,s).map(q=>({k:q.i,o:nord(q)})),end:Date.now()+NS[s][2]*6e4};nsave();slow=false;$('slow').setAttribute('aria-pressed',false);nexam(true)})}
+const nby=k=>N5.find(q=>q.i==k);
+function nexam(go){const m=$('n5'),li=ne.s==2;nstop();clearInterval(nti);
+  if(Date.now()>=ne.end)return nsub(true);
+  const c=ne.L[ne.i],q=nby(c.k),lastq=ne.i+1>=ne.L.length;
+  m.innerHTML=`<div class="qhd"><span>${NS[ne.s][0]}　${ne.i+1}／${ne.L.length}</span><span>剩 <b id="ntm"></b></span></div><div class="qbar"><i style="width:${ne.i/ne.L.length*100}%"></i></div>${li?'':`<div class="grid" role="group" aria-label="題號">${ne.L.map((x,i)=>`<button data-g="${i}" class="${x.a!=null?'dn':''}${i==ne.i?' on':''}" aria-label="第 ${i+1} 題${x.a!=null?'，已作答':''}">${i+1}</button>`).join('')}</div>`}<p class="ask"><b>${NTM[q.t][1]}</b></p>${nq(q)}<div class="qt">${isL(q)?`<button class="btn main" id="npl"${c.pl?' disabled style="opacity:.4"':''}>${c.pl?'已經播過了':'播放（只放一次）'}</button>`:''}${ntool()}</div>${nol(q,c.o,c.a)}<p id="nmsg" class="ask" aria-live="polite"></p><div class="nx two">${li||!ne.i?'':'<button class="btn" id="npv">上一題</button>'}<button class="btn main" id="nn">${lastq?'交卷':'下一題'}</button></div>`;
+  const tick=()=>{const r=Math.max(0,Math.ceil((ne.end-Date.now())/1000));if(!$('ntm'))return clearInterval(nti);$('ntm').textContent=`${r/60|0}:${(r%60+'').padStart(2,'0')}`;if(!r)nsub(true)};tick();if(!ne)return;nti=setInterval(tick,500);
+  ntg(()=>{const y=scrollY;const b=$('npl')?.disabled;if(b&&isL(q)&&c.busy)return;nexam();scrollTo(0,y)});
+  m.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{c.a=+b.dataset.o;nsave();m.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-pressed',x==b));m.querySelector(`[data-g="${ne.i}"]`)?.classList.add('dn')});
+  m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ne.i=+b.dataset.g;nsave();nexam();scrollTo(0,0)});
+  if($('npv'))$('npv').onclick=()=>{ne.i--;nsave();nexam();scrollTo(0,0)};
+  let warn=false;$('nn').onclick=()=>{if(li&&c.a==null&&!warn){warn=true;$('nmsg').textContent='這題還沒作答，聽力不能回頭。再按一次就跳過。';return}
+    if(lastq){const u=ne.L.filter(x=>x.a==null).length;if(u&&!warn){warn=true;$('nmsg').textContent=`還有 ${u} 題沒作答。再按一次「交卷」就會交出去。`;return}return nsub()}
+    ne.i++;nsave();nexam(true);scrollTo(0,0)};
+  if(isL(q)){const b=$('npl');load(nfile(q)).catch(()=>{});b.onclick=async()=>{b.disabled=true;b.style.opacity=.4;b.textContent='播放中';c.busy=1;$('nfu').disabled=true;
+      try{await load(nfile(q))}catch(e){b.disabled=false;b.style.opacity='';b.textContent='聲音沒有載入，再按一次';c.busy=0;$('nfu').disabled=false;return}
+      c.pl=1;nsave();const r=await nplay(q,c.o);c.busy=0;if(r&&b.isConnected){b.textContent='播完了';$('nfu').disabled=false}};
+    if(go&&!c.pl&&ne.i)b.click()}}
+function nsub(late){clearInterval(nti);nstop();const E=ne;ne=null;nsave();const L=E.L.map(c=>({q:nby(c.k),o:c.o,a:c.a})),t={};let ok=0;
+  L.forEach(c=>{const g=c.a!=null&&c.o[c.a]==nok(c.q),r=t[c.q.t]??=[0,0];r[1]++;if(g){r[0]++;ok++}put('n5-'+c.q.i,g?1:0)});
+  put(`n5e-${E.n}-${E.s}`,{ok,n:L.length,t});const miss=L.filter(c=>c.a==null||c.o[c.a]!=nok(c.q));
+  $('n5').innerHTML=`<h1>答對 ${ok} 題</h1><p style="margin-top:8px">${late?'時間到，已經自動交卷。':''}第 ${E.n} 回，${NS[E.s][0]}，共 ${L.length} 題。</p><div class="scroll"><table>${Object.entries(t).map(([k,r])=>`<tr><th>${NTM[k][1]}</th><td>${r.join('／')}</td></tr>`).join('')}</table></div>${miss.length?`<section><h2>答錯和沒作答的</h2><div style="margin-top:10px">${nrev(miss)}</div></section>`:''}<div class="end"><button class="btn main" id="nbk">回第 ${E.n} 回</button></div>`;
+  $('nbk').onclick=()=>{nover(E.n);scrollTo(0,0)};scrollTo(0,0)}
+
 /* 換頁 */
 let last='';
-function route(){const h=location.hash.slice(1),m=/^day-(\d+)$/.exec(h),n=m&&Math.min(LAST,Math.max(1,+m[1])),sub=/^more-?/.test(h),qh=/^quiz-?/.test(h),v=m?'day':sub?'more':qh?'quiz':['kana','words'].includes(h)?h:'home';
+function route(){const h=location.hash.slice(1),m=/^day-(\d+)$/.exec(h),n=m&&Math.min(LAST,Math.max(1,+m[1])),sub=/^more-?/.test(h),qh=/^quiz-?/.test(h),v=m?'day':/^n5(-|$)/.test(h)?'n5':sub?'more':qh?'quiz':['kana','words'].includes(h)?h:'home';
   ++tok;au.pause();mark(null);
-  ['home','day','kana','more','quiz','words'].forEach(x=>$('v-'+x).hidden=x!=v);
+  clearInterval(nti);['home','day','kana','more','quiz','n5','words'].forEach(x=>$('v-'+x).hidden=x!=v);
   document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.hash=='#'+(v=='day'?'home':v)));
   if(v!='quiz'&&BQ()?.state){BQ().destroy();Q=null}
-  if(v=='home')home();if(v=='day')day(n);if(v=='words')words();if(v=='more')more(h.slice(5));if(v=='quiz')qpage(h.slice(5));if(v=='kana')load('kana').catch(()=>{});
+  if(v=='home')home();if(v=='day')day(n);if(v=='words')words();if(v=='more')more(h.slice(5));if(v=='quiz')qpage(h.slice(5));if(v=='n5')n5(h.slice(3));if(v=='kana')load('kana').catch(()=>{});
   if(last!=h)scrollTo(0,0);last=h}
 // 別台裝置的進度進來時，只更新路線圖、生詞本和按鈕，不打斷正在上的課
 function refresh(){if(!$('v-home').hidden)home();if(!$('v-words').hidden&&!$('wdrillbox').innerHTML)words();if(!$('v-day').hidden){document.querySelectorAll('[data-star]').forEach(x=>star(x,!!get(x.dataset.star)));const v=get('day-'+shown);$('fin').textContent=v?'已完成，按這裡取消':'今天學完了';$('fin').className='btn'+(v?'':' main')}}

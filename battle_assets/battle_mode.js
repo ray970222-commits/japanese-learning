@@ -486,7 +486,7 @@ ${PLAYERS.map((c) => `
     }
 
     startSession(kind) {
-      this.destroy(); this.asking = null;
+      this.destroy(); this.asking = null; this.best = 0; // best＝這場最高連擊
       if (!this.prefs.enabled) { this.state = null; return; }
       setTimeout(getAudio, 60); // 先啟動音效，第一次打中才不會頓一下
       // 每一場隨機換場地，不會連續兩場一樣
@@ -988,7 +988,7 @@ ${PLAYERS.map((c) => `
 
       if (ok) {
         const woke = !!st.dream; st.dream = 0; this._dreamUI();
-        const J = st.jolt && this.foe.moves[st.jolt].jolt; if (J) { delete st.jolt; this._joltUI(); } else st.combo++;
+        const J = st.jolt && this.foe.moves[st.jolt].jolt; if (J) { delete st.jolt; this._joltUI(); } else this.best = Math.max(this.best || 0, ++st.combo);
         this._gem();
         if (J) this._later(() => this._pop(50, 13, J.wake, J.wakeSub, 'sand'), 350);
         if (woke) this._later(() => this._pop(30, 34, this.final.dream.text.wake, this.final.dream.text.wakeSub, 'heal'), 350);
@@ -1380,6 +1380,44 @@ ${PLAYERS.map((c) => `
       if (this.state.pHp <= 0) return this.state.stage === 2 ? `打倒了${this.first.name}，但輸給最終 BOSS ${this.final.name}，再挑戰一次！` : `惜敗！再挑戰一次擊倒${this.first.name}！`;
       if (this.state.mHp <= 0) return this.state.stage === 2 ? `勝利！你打倒了${this.first.name}和最終 BOSS ${this.final.name}！` : `勝利！你擊敗了${this.first.name}！`;
       return `⚔️ 對戰結束（我方 HP ${this.state.pHp} vs ${this.bossName} HP ${this.state.mHp}）`;
+    }
+
+    // 結算卡：網站先拿 HTML（要在 destroy 之前），放進頁面後再呼叫 playResult() 讓角色動起來
+    // BOSS 剩餘血量至少顯示 1%，才不會寫 0% 卻沒打倒
+    resultCard(ok, total) {
+      const st = this.state; if (!this.prefs.enabled || !st) return '';
+      const win = st.mHp <= 0 && st.stage === 2 && st.pHp > 0, lose = st.pHp <= 0, kind = win ? 'win' : 'lose';
+      const foe = this.foe, down = (st.stage === 2 ? 1 : 0) + (st.mHp <= 0 ? 1 : 0), left = Math.max(0, st.mHp), pct = left ? Math.max(1, Math.ceil(left / st.mMax * 100)) : 0;
+      const dealt = (st.stage === 2 ? this.first.hp : 0) + st.mMax - left, need = ok > 0 && dealt > 0 ? Math.max(1, Math.ceil(left / (dealt / ok))) : 0; // 照這場平均一題打多少來估
+      const node = (name, s) => `<li class="${s}"><i></i><span>${name}</span></li>`;
+      const stat = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+      this.result = { kind, lose, me: st.fighter, foe: foe.char, canvas: foe.canvas, rage: st.stage === 2 && st.rage, scene: this.scene };
+      return `<section class="bm-res ${kind}" aria-label="對戰結果">
+        <div class="bm-res-top"><div class="bm-res-sign"><i class="glow"></i><i class="mark"></i><h1>${win ? '勝利' : lose ? '惜敗' : '未分勝負'}</h1></div>
+          <div class="bm-res-who me"><canvas width="384" height="384" aria-hidden="true"></canvas></div>${win ? '' : '<div class="bm-res-who foe"><canvas width="384" height="384" aria-hidden="true"></canvas></div>'}</div>
+        <div class="bm-res-boss"><ul>${node(this.first.name, down > 0 ? 'done' : 'now')}${node(st.stage === 2 ? this.final.name : '？？？', win ? 'done' : st.stage === 2 ? 'now' : 'next')}</ul>
+          ${win ? '<p class="big">兩隻 BOSS 全部打倒</p>' : left ? `<p class="big"><span>${foe.name} 還剩</span><b>${pct}<small>%</small></b></p>
+          <div class="bar" role="img" aria-label="${foe.name}剩餘血量 ${pct}%"><i style="--p:${pct / 100}"></i></div>
+          <p class="tip">${pct <= 15 ? '只差一點點！' : ''}${need ? `大約再答對 ${need} 題就能打倒` : '答得越快，傷害越高'}</p>` : `<p class="big">打倒了${foe.name}</p><p class="tip">最終 BOSS 還在後面等你</p>`}</div>
+        <div class="bm-res-stat">${stat(`${ok}<small>／${total}</small>`, '答對')}${stat(this.best || 0, '最高連擊')}${win ? stat(st.pHp, '剩餘 HP') : stat(`${down}<small>／2</small>`, '打倒 BOSS')}</div>
+      </section>`;
+    }
+    // 開打一陣子後先載好結算的圖，不跟角色搶。由網站在開始對戰時呼叫
+    warmResult() { setTimeout(() => this.state && ['bg_win', 'bg_lose', 'emblem_win', 'emblem_lose', 'glow', 'node_done', 'node_now', 'node_next'].forEach((n) => { new Image().src = `${ASSET_BASE}result/${n}.webp`; }), 12000); }
+    playResult() {
+      const R = this.result, box = document.querySelector('.bm-res'); if (!R || !box) return;
+      const [a, b] = [...box.querySelectorAll('canvas')], fit = (cv, s) => { const k = 100 / 384; cv.style.cssText = `width:${cv.width * k}%;left:${-s.px * k}%;top:${-s.py * k}%`; };
+      const me = new SpritePlayer(a, R.me), foe = b && new SpritePlayer(b, R.foe); fit(a, me);
+      if (!foe) me.play('idle', { loop: true }); // 打贏：主角自己站中間
+      else { if (R.canvas) foe.widen(R.canvas); if (SKIN[R.foe]?.girth) b.parentNode.classList.add('girth'); fit(b, foe); me.play(R.lose ? 'ko' : 'idle', R.lose ? { holdLast: true } : { loop: true }); foe.rest = R.rage && SKIN[R.foe]?.rage ? 'rage' : 'idle'; foe.play(foe.rest, { loop: true }); }
+      requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
+      let last = 0;
+      const tick = (t) => {
+        if (!box.isConnected) return; // 換頁就停，不留在背景跑
+        if (!last || t - last > 30) { const dt = Math.min(0.05, last ? (t - last) / 1000 : 0); last = t; me.step(dt); foe?.step(dt); } // 每秒約 30 格就夠順，手機比較省電
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
     }
 
     destroy() {

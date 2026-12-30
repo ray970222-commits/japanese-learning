@@ -200,3 +200,25 @@
 .bm-fighter.sandy::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(226,170,80,.5),rgba(190,130,50,.24) 60%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
 @keyframes bm-night{from{opacity:.35}to{opacity:.95}}
 @media (prefers-reduced-motion:reduce){.bm-fighter.night::before,.bm-fighter.sandy::before{animation:none}}
+
+/* 結算畫面。背景、徽章、圓珠在 battle_assets/result/（Gemini 畫，製作工具/cut_result.mjs 切圖） */
+.bm-res{--gold:#f6dca6;--soft:#b9c3df;--panel:#1b2340;position:relative;overflow:hidden;border-radius:26px;background:#1b2340;color:#f3f5fb;margin:0 0 22px;padding:0;border:0;max-width:560px}
+.bm-res.lose{--gold:#d3dcf4}
+.bm-res-top{position:relative;aspect-ratio:9/10;width:100%;background:linear-gradient(transparent 80%,#1b2340 99%),url(result/bg_win.webp) center/cover,#1b2340}
+.bm-res.lose .bm-res-top{background:linear-gradient(transparent 80%,#1b2340 99%),url(result/bg_lose.webp) center/cover,#1b2340}
+.bm-res-sign{position:absolute;inset:3% 0 auto;text-align:center;z-index:2}
+.bm-res-sign i{position:absolute;left:50%;translate:-50% 0;background:center/contain no-repeat}.bm-res-sign .mark{position:relative;display:block;width:27%;aspect-ratio:1;background-image:url(result/emblem_win.webp)}.bm-res.lose .mark{background-image:url(result/emblem_lose.webp)}
+.bm-res-sign .glow{width:58%;aspect-ratio:1;top:-60px;background-image:url(result/glow.webp);opacity:.75;animation:bmResGlow 4.5s ease-in-out infinite}.bm-res.lose .glow{opacity:.3;filter:saturate(.2) hue-rotate(170deg);animation:none}
+@keyframes bmResGlow{50%{opacity:.5;scale:1.05}}
+.bm-res-sign h1{position:relative;font-size:31px;letter-spacing:.24em;text-indent:.24em;line-height:1.2;color:#fff6e0;text-shadow:0 1px 3px rgba(40,36,70,.55),0 2px 16px rgba(40,36,70,.65);margin:0}
+.bm-res-who::before{content:"";position:absolute;left:22%;right:22%;bottom:0;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(18,16,36,.5),transparent)}
+.bm-res-who{position:absolute;bottom:11%;width:58%;aspect-ratio:1}.bm-res-who.me{left:-3%}.bm-res-who.foe{right:-3%}.bm-res.win .bm-res-who.me{width:66%;left:17%}.bm-res-who.girth{width:44%!important;right:5%!important}.bm-res-who canvas{position:absolute;max-width:none;height:auto}
+.bm-res-boss{padding:6px 20px 6px;text-align:center}
+.bm-res-boss ul{display:flex;list-style:none;margin:0 auto;padding:0;max-width:340px}
+.bm-res-boss li{flex:1;position:relative;font-size:14px;color:var(--soft)}.bm-res-boss li+li::before{content:"";position:absolute;top:13px;right:calc(50% + 20px);left:calc(-50% + 20px);height:3px;border-radius:2px;background:var(--soft);opacity:.28}
+.bm-res-boss li i{display:block;width:26px;height:26px;margin:0 auto 5px;border-radius:50%;background:url(result/node_next.webp) center/contain no-repeat}.bm-res-boss li.done i{background-image:url(result/node_done.webp);box-shadow:0 0 12px rgba(246,220,166,.4)}.bm-res-boss li.now{color:#fff}.bm-res-boss li.now i{background-image:url(result/node_now.webp);box-shadow:0 0 12px rgba(255,140,120,.4)}
+.bm-res .big{margin:12px 0 8px;font-size:19px;font-weight:700;display:flex;justify-content:center;align-items:baseline;gap:10px}.bm-res .big b{font-size:44px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}.bm-res small{font-size:.55em;font-weight:700}
+.bm-res .bar{height:18px;padding:3px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.bm-res .bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(#ffc2b2,#f58674);width:100%;transition:width 1.1s cubic-bezier(.2,.7,.2,1) .35s}.bm-res.on .bar i{width:calc(var(--p)*100%);min-width:12px}
+.bm-res .tip{margin:9px 0 0;font-size:15px;color:var(--soft)}
+.bm-res-stat{display:flex;gap:8px;padding:14px 16px 18px}.bm-res-stat div{flex:1;text-align:center;padding:9px 4px 10px;border-radius:18px;background:rgba(255,255,255,.07)}.bm-res-stat b{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}.bm-res-stat span{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){.bm-res .bar i{transition:none}.bm-res-sign .glow{animation:none}}

@@ -529,7 +529,7 @@ function qsetup(){Q=null;BQ()?.destroy();$('quiz').classList.remove('fight');con
   <div class="nx"><button class="btn main" id="qgo"${none?' disabled style="opacity:.4"':''}>${bon?'開始對戰':'開始'}</button></div></div>`;BQ()?.bindSetup($('quiz'),qsetup);
   $('qsc').onchange=e=>{qs.scope=e.target.value;qsetup();$('qsc').focus()};
   $('quiz').querySelector('.kd').onchange=e=>qs.kind=e.target.value;$('qgo').onclick=begin}
-function begin(){const P=pool(qs.scope),l=pick10(P,qs.kind);if(!l.length)return qsetup();Q={P,l:l.map(q=>build(q,P)),i:0,n:l.length,ok:0,miss:[],a:null};const b=BQ();b?.destroy();if(b?.prefs.enabled){b.limits=BL;b.startSession(l[0].t);Q.fight=true;Q.n=1e9}qdraw();scrollTo(0,0)}
+function begin(){const P=pool(qs.scope),l=pick10(P,qs.kind);if(!l.length)return qsetup();Q={P,l:l.map(q=>build(q,P)),i:0,n:l.length,ok:0,miss:[],a:null};const b=BQ();b?.destroy();if(b?.prefs.enabled){b.limits=BL;b.startSession(l[0].t);b.warmResult?.();Q.fight=true;Q.n=1e9}qdraw();scrollTo(0,0)}
 const qau=q=>{const k=q.k;return q.t=='kana'?null:q.t=='part'?['qp',k.at(-1)]:q.t=='order'?['qo',k.at(-1)]:q.t=='form'?null:[W[k].f,W[k].i]};
 const splay=q=>{if(q.t=='kana')return play('kana',q.k,null);const a=qau(q);if(a)play(a[0],a[1],null)};
 const kja=t=>`<span lang="ja">${t}</span>`;
@@ -598,9 +598,9 @@ function qans(q,ok,n,late){Q.a=true;const F=Q.fight&&BQ(),bm=F&&bsafe(()=>F.onAn
   if(t=='fill'){const S=QZ.s[q.s[0]];play(S[2],S[3],null)}else if(t!='form'&&(t!='kana'||KJ[k]))splay(q)}
 function qend(stop){const n=stop?Q.n0:Q.n,ms=[...new Map(Q.miss.map(q=>[qkey(q),q])).values()];
   const row=q=>{const k=q.k;if(q.t=='kana')return `<div class="w"><button class="say" data-a="kana/${k}">${kja(k+' '+kk(k))}</button></div>`;if(W[k])return wrow(k);const a=qau(q);return `<div class="w"><button class="say" data-a="${a?a.join('/'):''}">${q.t=='part'?`${ja(k[2]+k[3]+k[4])}<span class="t">${k[5]}</span>`:q.t=='order'?`${ja(k[2].join('')+'。')}<span class="t">${k[3]}</span>`:`${ja(k[2])}<span class="t">${k[4]}：${ja(k[5])}</span>`}</button></div>`};
-  const hd=Q.fight&&BQ()?.isBattleEnded()?BQ().getResultHeadline():'',fg=Q.fight;BQ()?.destroy();$('quiz').classList.remove('fight');
-  $('quiz').innerHTML=`${hd?`<p style="font-size:18px;font-weight:700;color:var(--link)">${hd}</p>`:''}<h1>${fg?'答對':'第一次就答對'} ${Q.ok} 題</h1><p style="margin-top:8px">這輪${stop?'做了':'共'} ${n} 題。${ms.length?'下面是答錯的，點日文再聽一次。':'全部答對了。'}</p><div class="wl">${ms.map(row).join('')}</div><div class="end" style="padding-top:26px"><button class="btn main" id="qag">${fg?'再打一場':'再來 10 題'}</button><button class="btn" id="qch">換題型或範圍</button></div>`;
-  Q=null;$('qag').onclick=begin;$('qch').onclick=()=>{qsetup();scrollTo(0,0)}}
+  const hd=Q.fight&&bsafe(()=>BQ().resultCard(Q.ok,n))||'',fg=Q.fight;BQ()?.destroy();$('quiz').classList.remove('fight');
+  $('quiz').innerHTML=`${hd||`<h1>${fg?'答對':'第一次就答對'} ${Q.ok} 題</h1>`}<p style="margin-top:8px">這輪${stop?'做了':'共'} ${n} 題。${ms.length?'下面是答錯的，點日文再聽一次。':'全部答對了。'}</p><div class="wl">${ms.map(row).join('')}</div><div class="end" style="padding-top:26px"><button class="btn main" id="qag">${fg?'再打一場':'再來 10 題'}</button><button class="btn" id="qch">換題型或範圍</button></div>`;
+  if(hd)bsafe(()=>BQ().playResult());Q=null;$('qag').onclick=begin;$('qch').onclick=()=>{qsetup();scrollTo(0,0)}}
 
 /* 換頁 */
 let last='';

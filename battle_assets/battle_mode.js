@@ -71,7 +71,7 @@
   ];
 
   let MANIFEST = null;
-  const SHEET_CACHE = {};
+  const SHEET_CACHE = {}, STALE = {};
 
   async function ensureManifest() {
     if (MANIFEST) return MANIFEST;
@@ -91,10 +91,19 @@
     const twin = Object.values(SHEET_CACHE).find((e) => e.meta.file === meta.file);
     if (twin) { const e = { img: twin.img, meta, get ready() { return twin.ready; } }; SHEET_CACHE[key] = e; return e; }
     const img = new Image();
-    img.src = ASSET_BASE + meta.file;
+    img.src = ASSET_BASE + meta.file + (STALE[meta.file] ? '?r=' + STALE[meta.file] : ''); // 換網址才不會又拿到同一張舊圖
     const entry = { img, meta, ready: false };
     // 先解壓縮完才算準備好，出招那一刻才不會頓一下
-    img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { entry.ready = true; }); };
+    img.onload = () => {
+      // 圖和設定不是同一版（格線對不上）：不要畫出來，設定和圖都重抓
+      if (img.naturalWidth && (img.naturalWidth !== meta.cols * meta.fw || img.naturalHeight !== meta.rows * meta.fh)) {
+        setTimeout(async () => {
+          try { const r = await fetch(ASSET_BASE + 'v8_webp/manifest.json', { cache: 'reload' }); if (r.ok) MANIFEST = await r.json(); } catch {}
+          STALE[meta.file] = (STALE[meta.file] || 0) + 1; for (const k of Object.keys(SHEET_CACHE)) if (SHEET_CACHE[k].meta.file === meta.file) delete SHEET_CACHE[k];
+        }, 4000);
+        return;
+      }
+      (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { entry.ready = true; }); };
     img.onerror = () => { setTimeout(() => { delete SHEET_CACHE[key]; }, 5000); }; // 斷線時隔 5 秒再試
     SHEET_CACHE[key] = entry;
     return entry;
@@ -437,10 +446,11 @@ ${PLAYERS.map((c) => `
           btn.textContent = '下載中'; say('準備中…');
           navigator.storage?.persist?.().catch(() => {});
           await sw.ready;
-          const c = await caches.open(window.BATTLE_CACHE || 'gsat-vocab'), n = need.length; let ok = 0, bad = 0;
+          if (!sw.controller) await new Promise((r) => { sw.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 3000); });
+          const n = need.length; let ok = 0, bad = 0; // 由 sw.js 核對內容後存起來
           const work = async () => {
             for (let f; (f = need.pop());) {
-              try { const u = base + f + '?h=' + H[f], r = await fetch(u); if (r.status !== 200) throw 0; await c.put(u, r); ok++; } catch (e) { bad++; }
+              try { const u = base + f + '?h=' + H[f], r = await fetch(u); if (r.status !== 200) throw 0; await r.arrayBuffer(); ok++; } catch (e) { bad++; }
               say(`${Math.round((ok + bad) / n * 100)}%`);
             }
           };

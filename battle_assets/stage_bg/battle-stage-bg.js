@@ -814,7 +814,7 @@ export class BattleStageBG {
 
     this._motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this._initGL();
-    this._onLost = (e) => { e.preventDefault(); this.scenes = {}; this.programs = {}; this.gl = null; this.glCanvas.style.opacity = 0; clearTimeout(this._redo); this._redo = setTimeout(() => this._remakeGL(), 3000); };
+    this._onLost = (e) => { e.preventDefault(); this.scenes = {}; this.programs = {}; this.gl = null; this.glCanvas.style.opacity = 0; this._retry(); };
     this._onBack = () => { clearTimeout(this._redo); this._initGL(); this.setArena(this.arena, this.poster); };
     this.glCanvas.addEventListener('webglcontextlost', this._onLost);
     this.glCanvas.addEventListener('webglcontextrestored', this._onBack);
@@ -888,11 +888,22 @@ export class BattleStageBG {
     this.width = w; this.height = h; this.dpr = dpr;
     for (const c of [this.canvas, this.front]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); c.getContext('2d').imageSmoothingQuality = 'high'; }
     const k = Math.min(dpr, 1920 / w, w > 700 ? 1.5 : 3); // 手機畫面小，用滿螢幕解析度才不會糊；電腦大畫面維持 1.5 省效能
-    this.glCanvas.width = Math.round(w * k); this.glCanvas.height = Math.round(h * k);
+    // Safari 核心的 3D 畫布一改大小就可能整個不見（降解析度、轉方向時）。所以大小只定一次，之後只改畫在左下角多大一塊，再用 CSS 放大到滿
+    if (!this.buf) {
+      const W = Math.max(w, Math.min(880, Math.max(innerWidth, innerHeight))), H = Math.max(h, innerWidth > 700 ? 340 : 250);
+      this.buf = [Math.round(W * k), Math.round(H * k)]; [this.glCanvas.width, this.glCanvas.height] = this.buf; this.glCanvas.style.transformOrigin = '0 100%';
+    }
+    this.view = [Math.min(this.buf[0], Math.round(w * k)), Math.min(this.buf[1], Math.round(h * k))];
+    this.glCanvas.style.transform = `scale(${this.buf[0] / this.view[0]}, ${this.buf[1] / this.view[1]})`;
     const a = w / h / (16 / 9);
     this.fit = [Math.min(1, a) / OVERSCAN, Math.min(1, 1 / a) / OVERSCAN];
     this._seedParticles();
-    if (this.gl && this.scenes[this.arena]?.ready) this._draw(); // 改大小會清空畫布，馬上補畫，才不會黑一格
+    if (this.gl && this.scenes[this.arena]?.ready) this._draw(); // 馬上用新的大小補畫一次
+  }
+
+  _retry() { // 恢復失敗時隔 3、6、9… 秒再試，最多 6 次；成功載好場景就重新計算
+    if (this.dead || (this.fails = (this.fails || 0) + 1) > 6) return;
+    clearTimeout(this._redo); this._redo = setTimeout(() => this._remakeGL(), 3000 * this.fails);
   }
 
   _remakeGL() { // 顯示中斷後，瀏覽器一直沒有把場景還回來：換一張新畫布重建
@@ -901,6 +912,7 @@ export class BattleStageBG {
     old.removeEventListener('webglcontextlost', this._onLost); old.removeEventListener('webglcontextrestored', this._onBack);
     c.addEventListener('webglcontextlost', this._onLost); c.addEventListener('webglcontextrestored', this._onBack);
     old.replaceWith(c); this._onBack();
+    if (!this.gl) this._retry(); // 瀏覽器還不給新的 3D 畫面
   }
 
   destroy() {
@@ -986,10 +998,12 @@ export class BattleStageBG {
         for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         if (arena === 'canal') scene.boats = BOATS.map((b, i) => this._newBoat(b, i));
       }
-      scene.ready = true;
+      if (gl.isContextLost()) throw new Error('載入途中顯示中斷');
+      scene.ready = true; this.fails = 0;
       if (this.arena === arena) { this._draw(); this.glCanvas.style.opacity = 1; }
     } catch (err) {
-      delete this.scenes[arena];
+      if (this.scenes[arena] === scene) delete this.scenes[arena];
+      if (this.arena === arena && (!this.gl || this.gl.isContextLost())) { this.gl = null; this._retry(); }
       console.error(`[BattleStageBG] ${arena} 載入失敗，先用漸層底色代替。請確認 assets 資料夾的位置：目前是 ${typeof this.assets === 'string' ? this.assets : '自訂對照表'}`, err);
     }
   }
@@ -1075,7 +1089,7 @@ export class BattleStageBG {
     const { prog, u } = this._program(this.arena);
     if (scene.sim) this._drawLava(scene, u);
     if (scene.water) this._drawSea();
-    gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
+    gl.viewport(0, 0, ...this.view);
     gl.useProgram(prog);
     SLOTS.forEach((slot, i) => {
       if (!scene.tex[slot]) return;

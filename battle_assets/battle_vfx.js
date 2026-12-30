@@ -52,6 +52,7 @@
     blue_pop: ['#b4dcff', '#2a3c6c'],
     fairy_bloom: ['#ffd6e8', '#5e4668'],
     moon_bloom: ['#fff3c4', '#4a4a78'],
+    roar_pop: ['#efe6ff', '#4a4668'],
     transform_burst: ['#b9d6ff', '#1c1a44'],
     psychic_telekinesis: ['#ecd0ff', '#3c2a66'],
     volt_rush: ['#fff0b8', '#4a5088'],
@@ -1196,6 +1197,7 @@ void main() {
     moon_pop(ctx) { this._softPop(ctx, ['#ff9ed0', '#ffe0f0', '#ffffff'], '#ff9ed8', 12, 7, 0.4); },
     ribbon_pop(ctx) { this._softPop(ctx, ['#ff9ec2', '#ffe0ec', '#ffffff'], '#ffa8cc', 8, 3); },
     blue_pop(ctx) { this._softPop(ctx, ['#1e8bff', '#7ad8ff', '#f0fbff'], '#38bdf8', 14, 7); }, // 水和波導：打到時的藍色水花
+    roar_pop(ctx) { const { aim } = ctx; this._softPop({ ...ctx, aim: { ...aim, cx: aim.cx - aim.radius * 0.3 } }, ['#7b55c8', '#c9b4ff', '#ffffff'], '#a88cf0', 10, 5); }, // 大聲咆哮：音波打在靠近嘴巴的那一側
     tackle_puff(ctx) {
       const { aim, S } = ctx, tk = aim.k; this._softPop(ctx, ['#ffe27a', '#ffffff'], '#fff0b0', 7, 3);
       for (let i = 0; i < 3; i++) this._puff(aim.cx + spread(aim.radius * 1.4), aim.floor, tk, '#e2d6c6', { vx: sign() * rand(50, 160) * tk, vy: rand(-40, -10) * tk, size: rand(10, 18) * tk, grow: rand(14, 28) * tk, alpha: 0.5, life: S * rand(0.35, 0.55), front: false });

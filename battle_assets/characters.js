@@ -411,7 +411,7 @@ BattleCharacters.addEvolution('eevee', {
     // 月光守護：BOSS 的攻擊少 cut；每隻 BOSS 第一次被打到 below 以下時，回復最大血量的 rate；at＝動畫第幾格把血加上去
     shelter: { cut: 0.2, below: 0.5, rate: 0.15, name: '月光守護', icon: '🌙', sheet: 'trait', at: 4, on: '月光守護：受到的傷害減少 20%，血量低於一半時會回復一次', off: '月光守護：受到的傷害減少 20%，這場的回復已用完' },
     moves: {
-      light: { name: '大聲咆哮', sheet: 'light', vfx: 'soft_impact', cast: [4, 700], hit: 4, stop: 0.045, burn: false, pop: 'moon', hint: '🌑 大聲咆哮' },
+      light: { name: '大聲咆哮', sheet: 'light', vfx: 'roar_pop', cast: [4, 700], hit: 4, stop: 0.045, burn: false, pop: 'moon', hint: '🌑 大聲咆哮' },
       med:   { name: '惡之波動', sheet: 'med', vfx: 'shadow_pop', cast: [6, 800], hit: 6, shock: 6, stop: 0.05, shot: ['shot_pulse', 4, 6], land: [212, 226], boom: 'boom_pulse', burn: 'shadow', pop: 'moon', hint: '🟣 惡之波動！' },
       crit:  { name: '欺詐', sheet: 'crit', vfx: 'moon_pop', cast: [4, 620], hit: 4, stop: 0.06, dash: [250, 440, 800, 1060], len: 1300, reach: 0.5, burn: 'shadow', pop: 'moon', hint: '🌙 欺詐！' },
       fin:   { name: '月蝕終結・欺詐', sheet: 'crit', vfx: 'moon_pop', cast: [4, 800], hit: 4, stop: 0.07, dash: [250, 440, 810, 1070], len: 1310, reach: 0.5, burn: 'shadow', pop: 'moon fin' },

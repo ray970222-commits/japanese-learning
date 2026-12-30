@@ -785,6 +785,7 @@ export class BattleStageBG {
     const a = w / h / (16 / 9);
     this.fit = [Math.min(1, a) / OVERSCAN, Math.min(1, 1 / a) / OVERSCAN];
     this._seedParticles();
+    if (this.gl && this.scenes[this.arena]?.ready) this._draw(); // 改大小會清空畫布，馬上補畫，才不會黑一格
   }
 
   _remakeGL() { // 顯示中斷後，瀏覽器一直沒有把場景還回來：換一張新畫布重建

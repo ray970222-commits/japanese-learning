@@ -554,7 +554,7 @@ function qdraw(){const F=Q.fight&&BQ();if(F&&Q.l.length-Q.i<3){const m=pick10(Q.
   $('qx').onclick=()=>{++tok;au.pause();Q.n0=Math.min(Q.i,Q.n);Q.n0?qend(true):qsetup()};
   if($('qp'))$('qp').onclick=()=>splay(q);if($('qh'))$('qh').onclick=()=>qhint(q);
   if(q.o)$('qBody').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(!Q.a)qans(q,q.o[b.dataset.o][1]==1,+b.dataset.o)});else tdraw(q);
-  if(F){F.mountInto($('bmHost'),t);F.showResult('');F.fit($('qBody'),false);F.startQuestionTimer(t,()=>{if(Q&&!Q.a&&Q.l[Q.i]==q)qans(q,false,null,true)})}
+  if(F){bsafe(()=>F.mountInto($('bmHost'),t));bsafe(()=>F.showResult(''));bsafe(()=>F.fit($('qBody'),false));bsafe(()=>F.startQuestionTimer(t,()=>{if(Q&&!Q.a&&Q.l[Q.i]==q)qans(q,false,null,true)}))}
   if(t=='listen'||t=='spell'||t=='kana'&&!q.m)splay(q)}
 const tx=(q,x)=>q.t=='order'?ruby(x):x;
 function tdraw(q){$('qln').innerHTML=q.sel.map((i,n)=>`<button class="tile" lang="ja" data-r="${n}"${Q.a?' disabled style="opacity:1"':''}>${tx(q,q.b.find(b=>b[1]==i)[0])}</button>`).join('');
@@ -569,7 +569,9 @@ function qhint(q){if(Q.a)return;q.hint=true;const t=q.t,b=$('qh'),w=$('qw');
   if(['pick','fill','part'].includes(t)){let n=2;$('qBody').querySelectorAll('[data-o]').forEach(x=>{if(n&&!q.o[x.dataset.o][1]){x.style.visibility='hidden';n--}});b.hidden=true}
   if(!q.o){const A=t=='order'?q.k[2]:q.a,v=q.sel.map(i=>q.b.find(x=>x[1]==i)[0]);let n=0;while(n<v.length&&v[n]==A[n])n++;q.sel=q.sel.slice(0,n);if(n<A.length){const c=q.b.find(x=>x[0]==A[n]&&!q.sel.includes(x[1]));q.sel.push(c[1])}tdraw(q)}}
 /* 作答都從這裡走。之後加對戰畫面時，在這裡通知答對或答錯，畫面放在 #bmHost */
-function qans(q,ok,n,late){Q.a=true;const F=Q.fight&&BQ(),bm=F&&F.onAnswer(ok,!!late);const t=q.t,k=q.k,w=W[k],re=Q.i>=Q.n;
+/* 對戰畫面出錯時記下來就好，題目照常走，「下一題」一定要出來 */
+const bsafe=f=>{try{return f()}catch(e){console.error(e)}};
+function qans(q,ok,n,late){Q.a=true;const F=Q.fight&&BQ(),bm=F&&bsafe(()=>F.onAnswer(ok,!!late));const t=q.t,k=q.k,w=W[k],re=Q.i>=Q.n;
   if(!re){if(ok)Q.ok++;else Q.miss.push(q)}
   if(t!='kana'){const id='q-'+qkey(q),v=get(id)||{n:0},r=RK[t]||0;let m;
     if(ok)m={n:q.hint||re?v.n:r?Math.max(v.n,Math.min(5,r)):Math.min(5,v.n+1)};else m={n:r?Math.min(v.n,r-1):Math.max(0,v.n-1)};
@@ -585,9 +587,9 @@ function qans(q,ok,n,late){Q.a=true;const F=Q.fight&&BQ(),bm=F&&F.onAnswer(ok,!!
   if(t=='form')h=`<p>${ja(k[2])}　→　${ja(k[5])}</p><p>${mix(k[7])}</p>`;
   if(t=='order')h=`<button class="say" data-a="qo/${k.at(-1)}">${ja(k[2].join('')+'。')}<span class="t">${k[3]}</span></button>`;
   if(t=='kana')h=`<p>平假名 ${kja(k)}　片假名 ${kja(kk(k))}</p>`+(chosen?`<p>你選的是 ${kja(q.m==1?kk(chosen):chosen)}。</p>`:'')+(KJ[k]||KJ[k+'_w']?`<div class="qt"><button class="btn" data-a="kana/${k}">聽發音</button></div>`:'');
-  if(F){const end=F.isBattleEnded(),bt=F.between;
-    F.showResult(`<div>${ok?bt?`打倒${F.foe.name}了`:'答對了':late?'時間到':'答錯了'}<span>解說在下面</span></div><button class="btn main" id="nx">${end?'看結果':bt?'迎戰最終 BOSS':'下一題'}</button>`);
-    $('qr').innerHTML=`<div class="rs ${ok?'yes':'no'}"><h3>${ok?bm?.moveName?`答對了！使出「${bm.moveName}」`:'答對了':late?'時間到':'答錯了'}</h3>${h}</div>`;
+  if(F){const end=bsafe(()=>F.isBattleEnded()),bt=bsafe(()=>F.between),nb=`<button class="btn main" id="nx">${end?'看結果':bt?'迎戰最終 BOSS':'下一題'}</button>`;
+    bsafe(()=>F.showResult(`<div>${ok?bt?`打倒${F.foe?.name||'第一隻 BOSS'}了`:'答對了':late?'時間到':'答錯了'}<span>解說在下面</span></div>${nb}`));
+    $('qr').innerHTML=`<div class="rs ${ok?'yes':'no'}"><h3>${ok?bm?.moveName?`答對了！使出「${bm.moveName}」`:'答對了':late?'時間到':'答錯了'}</h3>${h}</div>`;if(!$('nx'))$('qr').insertAdjacentHTML('beforeend',`<div class="nx">${nb}</div>`);
     $('nx').onclick=()=>{++tok;au.pause();mark(null);Q.i++;if(end){Q.n0=Q.i;qend(true)}else qdraw();scrollTo(0,0)};$('nx').focus({preventScroll:true});scrollTo(0,0)}
   else{const last=Q.i+1>=Q.l.length;
   $('qr').innerHTML=`<div class="rs ${ok?'yes':'no'}"><h3>${ok?'答對了':'答錯了'}</h3>${h}</div><div class="nx"><button class="btn main" id="nx">${last?'看結果':'下一題'}</button></div>`;
@@ -615,6 +617,11 @@ addEventListener('hashchange',route);route();
 load('more').then(x=>{X=x;x.bank.forEach(([t,L],i)=>L.forEach(([k,j,z])=>W['b-'+k]={n:.5,f:'b'+i,j,z,i:k,h:x.hx.includes(k)}));if(!$('v-more').hidden||!$('v-quiz').hidden&&!Q)route();plus(shown);if(!$('v-words').hidden)words()}).catch(()=>{$('mbox').textContent='內容沒有載入，請檢查網路後重新整理。'});
 }
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})</script>
+<script>/* 新版本：剛打開就換上；已經在用的話，等離開畫面時再換。網頁和對戰程式要一起換，新舊混用會出錯 */
+if('serviceWorker' in navigator){const sw=navigator.serviceWorker,had=!!sw.controller,t0=Date.now();let touched=false;
+  addEventListener('pointerdown',()=>touched=true,{once:true});
+  sw.addEventListener('controllerchange',()=>{if(!had)return;if(!touched&&Date.now()-t0<15000)return location.reload();
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)location.reload()},{once:true})});
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}</script>
 </body>
 </html>

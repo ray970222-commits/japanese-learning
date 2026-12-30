@@ -231,7 +231,7 @@ BattleCharacters.add({
 // 路卡利歐 → 超級路卡利歐
 BattleCharacters.add({
   id: 'lucario', role: 'player', order: 5, bigCanvas: true,
-  card: { icon: '🥋', tag: '3 連擊超級進化', moves: '波導彈・骨棒亂打・近身戰｜3 連擊超級進化成路卡利歐！', trait: '特性：適應力（進化後傷害 +30%）、波導之心（進化後每次答對回血）' },
+  card: { icon: '🥋', tag: '3 連擊超級進化', moves: '波導彈・骨棒亂打・近身戰｜3 連擊進化成超級路卡利歐！', trait: '特性：適應力（進化後傷害 +30%）、波導之心（進化後每次答對回血）' },
   forms: {
     lucario: {
       name: '路卡利歐', sub: 'Lv.50', icon: '🥋', power: 1, burn: 'blue', finBar: 'fin-blue',

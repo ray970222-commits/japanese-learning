@@ -21,15 +21,17 @@
   const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) o[k] = plain(o[k]) && plain(b[k]) ? merge(o[k], b[k]) : b[k]; return o; };
   const list = [];
 
+  const ready = (f, lang) => {
+    f.lang = lang;
+    const base = RULES.damage[f.evolved ? 'evolved' : 'base'];
+    for (const [tier, mv] of Object.entries(f.moves)) mv.dmg = Math.round(base[tier] * (f.power || 1));
+  };
+
   function add({ ja, ...raw }) {
     const lang = LANG === 'ja' && ja ? 'ja' : 'zh', c = lang === 'ja' ? merge(raw, ja) : raw;
     c.lang = lang;
     if (c.role === 'player') {
-      for (const f of Object.values(c.forms)) {
-        f.lang = lang;
-        const base = RULES.damage[f.evolved ? 'evolved' : 'base'];
-        for (const [tier, mv] of Object.entries(f.moves)) mv.dmg = Math.round(base[tier] * (f.power || 1));
-      }
+      for (const f of Object.values(c.forms)) ready(f, lang);
     }
     if (c.role === 'final') {
       const R = RULES.final, k = c.hitRate || 1;
@@ -43,7 +45,13 @@
     }
     list.push(c); list.sort((a, b) => a.order - b.order);
   }
-  window.BattleCharacters = { RULES, LANG, list, add };
+  // 同一隻角色的另一種進化，例如伊布 → 月亮伊布。每一場開打時從全部進化裡隨機選一種（alts），機率相同
+  function addEvolution(id, { ja, ...raw }) {
+    const c = list.find((x) => x.id === id), lang = LANG === 'ja' && ja ? 'ja' : 'zh', { form, evolve } = lang === 'ja' ? merge(raw, ja) : raw;
+    ready(form, lang);
+    c.forms[evolve.to] = form; (c.alts ||= [c.evolve]).push(evolve);
+  }
+  window.BattleCharacters = { RULES, LANG, list, add, addEvolution };
 })();
 
 // ==== charizard.js ====
@@ -102,7 +110,7 @@ BattleCharacters.add({
 // shot＝[圖, 第幾格射出, 第幾格飛到]；shock＝打中那一格（震動、卡幀）；hit＝扣血那一格；burn:false＝敵人身上不要有燒灼效果
 BattleCharacters.add({
   id: 'eevee', role: 'player', order: 3,
-  card: { icon: '🦊', tag: '3 連擊進化仙子伊布', moves: '撞擊・影子球・高速星星｜3 連擊進化成仙子伊布！', trait: '特性（進化後）：落花回血，每次答對都會回血' },
+  card: { icon: '🦊', tag: '3 連擊進化：未知', moves: '撞擊・影子球・高速星星｜3 連擊會進化，進化成誰？未知！', trait: '特性（進化後）：未知' },
   bigCanvas: true,
   forms: {
     eevee: {
@@ -390,6 +398,38 @@ BattleCharacters.add({
     },
     nap: { text: {
       name: 'ねむる', sleep: 'カビゴンが 眠ってしまった！体力が回復した！', hint: '💤 素早く答えるとダメージ+35%', wakeTag: '眠りを破る一撃！', wake: '眠っている隙に、思いきり叩き起こせ！', up: 'カビゴンが 目を覚ました！' } },
+  },
+});
+
+// ==== umbreon.js ====
+// 伊布的另一種進化：月亮伊布。每一場隨機進化成仙子伊布或月亮伊布，要先看完 eevee.js
+BattleCharacters.addEvolution('eevee', {
+  form: {
+    evolved: true, power: 1,
+    name: '月亮伊布', sub: '進化', icon: '🌙',
+    blend: { all: 0.035 },
+    // 月光守護：BOSS 的攻擊少 cut；每隻 BOSS 第一次被打到 below 以下時，回復最大血量的 rate；at＝動畫第幾格把血加上去
+    shelter: { cut: 0.2, below: 0.5, rate: 0.15, name: '月光守護', icon: '🌙', sheet: 'trait', at: 4, on: '月光守護：受到的傷害減少 20%，血量低於一半時會回復一次', off: '月光守護：受到的傷害減少 20%，這場的回復已用完' },
+    moves: {
+      light: { name: '大聲咆哮', sheet: 'light', vfx: 'soft_impact', cast: [4, 700], hit: 4, stop: 0.045, dash: [130, 400, 760, 1060], len: 1150, reach: 0.4, burn: false, pop: 'moon', hint: '🌑 大聲咆哮' },
+      med:   { name: '惡之波動', sheet: 'med', vfx: 'shadow_pop', cast: [6, 800], hit: 6, shock: 6, stop: 0.05, shot: ['shot_pulse', 4, 6], boom: 'boom_pulse', burn: 'shadow', pop: 'moon', hint: '🟣 惡之波動！' },
+      crit:  { name: '欺詐', sheet: 'crit', vfx: 'moon_pop', cast: [4, 620], hit: 4, stop: 0.06, dash: [130, 420, 790, 1100], len: 1180, reach: 0.5, burn: 'shadow', pop: 'moon', hint: '🌙 欺詐！' },
+      fin:   { name: '月蝕終結・欺詐', sheet: 'crit', vfx: 'moon_pop', cast: [4, 800], hit: 4, stop: 0.07, dash: [130, 420, 800, 1110], len: 1190, reach: 0.5, burn: 'shadow', pop: 'moon fin' },
+    },
+  },
+  evolve: { to: 'umbreon', sheet: 'evolve', from: 'umbreon', tag: '月亮伊布', stamp: 'mega sun moon', gain: '進化！', popAt: [22, 12], brief: 1, skill: 'moon_bloom', flash: 4, at: 1500, line: '🌙 月光共鳴！伊布 進化 → 月亮伊布！！', bar: 'fin-moon', pop: 'moon' },
+  ja: {
+    form: {
+      name: 'ブラッキー', sub: 'しんか',
+      shelter: { name: 'つきのひかり', on: 'つきのひかり：うける ダメージ -20%、HPが はんぶん いかで いちど かいふく', off: 'つきのひかり：うける ダメージ -20%、かいふくは つかいきった' },
+      moves: {
+        light: { name: 'バークアウト', hint: '🌑 バークアウト' },
+        med:   { name: 'あくのはどう', hint: '🟣 あくのはどう！' },
+        crit:  { name: 'イカサマ', hint: '🌙 イカサマ！' },
+        fin:   { name: 'イカサマ' },
+      },
+    },
+    evolve: { tag: 'ブラッキー', gain: 'しんか！', line: '🌙 イーブイは ブラッキーに しんかした！！' },
   },
 });
 

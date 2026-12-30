@@ -51,6 +51,7 @@
     ribbon_pop: ['#ffe6f0', '#7a6476'],
     blue_pop: ['#b4dcff', '#2a3c6c'],
     fairy_bloom: ['#ffd6e8', '#5e4668'],
+    moon_bloom: ['#fff3c4', '#4a4a78'],
     transform_burst: ['#b9d6ff', '#1c1a44'],
     psychic_telekinesis: ['#ecd0ff', '#3c2a66'],
     volt_rush: ['#fff0b8', '#4a5088'],
@@ -1205,6 +1206,13 @@ void main() {
       this._flare(cx, cy, radius * 5, radius * 5, '#ff9ecb', 0.7, 0, S * 0.7);
       [[3.8, 0, 10], [2.6, 0.08, 7]].forEach(([size, delay, width]) => this._ring({ x: cx, y: floor - radius * 0.12, from: radius * 0.4, to: radius * size, delay: S * delay, life: S * 0.5, k, width, ratio: 0.3, layers: makeLayers(['#ff7fb0', '#ffb8d6', '#ffffff'], 4, 1.3, 0.3) }));
       this._burstBits(cx, cy, 24, k, colors, { speed: [200, 620], life: [0.4, 0.95], size: [3, 8], spin: 6 });
+    },
+    moon_bloom({ caster, S }) { // 月亮伊布進化：金色月光的光環和光點往外散
+      const { cx, cy, radius, k, floor } = caster;
+      this.whiteout = 0.12; this._shake(6, k);
+      this._flare(cx, cy, radius * 4.6, radius * 4.6, '#ffe27a', 0.55, 0, S * 0.7);
+      [[3.6, 0, 9, ['#e8b93a', '#ffe88a', '#ffffff']], [2.5, 0.08, 6, ['#5a62d8', '#aab4ff', '#ffffff']]].forEach(([size, delay, width, colors]) => this._ring({ x: cx, y: floor - radius * 0.12, from: radius * 0.4, to: radius * size, delay: S * delay, life: S * 0.5, k, width, ratio: 0.3, layers: makeLayers(colors, 4, 1.3, 0.3) }));
+      this._burstBits(cx, cy, 20, k, ['#ffe27a', '#fff6cf', '#aab4ff', '#ffffff'], { speed: [160, 540], life: [0.4, 0.95], size: [2, 6] });
     },
     azure_slash({ caster, aim, targetEl, S }) {
       const { cx, cy, radius, k } = caster, heading = Math.atan2(aim.cy - cy, aim.cx - cx);

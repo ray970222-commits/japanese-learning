@@ -74,6 +74,7 @@
 .bm-banner.fin{background:linear-gradient(90deg,#7a1f3d,#b45309);border-color:#ffe14d}
 .bm-banner.fin-blue{background:linear-gradient(90deg,#0369a1,#4f46e5);border-color:#7dd3fc}
 .bm-banner.fin-boss{background:linear-gradient(90deg,#4c1d95,#7e22ce);border-color:#e9d5ff}
+.bm-banner.fin-moon{background:linear-gradient(90deg,#1b2147,#3f3a78);border-color:#ffe27a}
 .bm-banner.fin-fairy{background:linear-gradient(90deg,#9d2f63,#5b6fc4);border-color:#ffd1e2}
 @keyframes bm-ban{0%{opacity:0;transform:translateX(-50%) translateY(8px)}14%,78%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-4px)}}
 
@@ -86,6 +87,7 @@
 .bm-pop .l{display:block;font-size:clamp(11px,2.5vw,14px)}
 .bm-pop.crit{color:#ffe14d}.bm-pop.fire{color:#fdba74}.bm-pop.blue{color:#7dd3fc}.bm-pop.light{color:#fff}.bm-pop.boss{color:#f0abfc}
 .bm-pop.fairy{color:#ffb3cf}
+.bm-pop.moon{color:#ffe88a}
 .bm-pop.fin .n{font-size:clamp(28px,7vw,46px)}
 @keyframes bm-pop{0%{opacity:0;transform:translate(-50%,14px) scale(.5)}18%{opacity:1;transform:translate(-50%,0) scale(1.2)}34%{transform:translate(-50%,-6px) scale(1)}78%{opacity:1;transform:translate(-50%,-16px) scale(1)}100%{opacity:0;transform:translate(-50%,-28px) scale(.92)}}
 
@@ -97,6 +99,7 @@
 }
 .bm-ko.mega{color:#7dd3fc;text-shadow:0 6px 24px rgba(0,0,0,.7),0 0 32px rgba(56,189,248,.9)}
 .bm-ko.mega.sun{top:36%;left:58%;white-space:nowrap;font-size:clamp(28px,7.4vw,48px);color:#ffd76a;text-shadow:0 6px 24px rgba(0,0,0,.7),0 0 32px rgba(255,122,20,.95)}
+.bm-ko.mega.sun.moon{top:40%;left:60%;color:#ffe88a;-webkit-text-stroke-width:3px;paint-order:stroke fill;text-shadow:0 6px 24px rgba(0,0,0,.8),0 0 30px rgba(120,130,255,.9)}
 .bm-ko.mega.sun.fairy{color:#ffc4da;text-shadow:0 6px 24px rgba(0,0,0,.7),0 0 32px rgba(255,120,175,.95)}
 .bm-ko.mega.sun.aura{top:40%;left:60%;color:#b8ecff;-webkit-text-stroke-width:3px;paint-order:stroke fill;text-shadow:0 6px 24px rgba(0,0,0,.7),0 0 32px rgba(56,189,248,.9)}
 .bm-ko.lose{color:#f0abfc;text-shadow:0 6px 24px rgba(0,0,0,.7),0 0 32px rgba(192,132,252,.9)}
@@ -162,6 +165,7 @@
 .bm-petals{position:absolute;inset:-10% -8% 0;z-index:3;pointer-events:none}
 .bm-petals i{position:absolute;top:0;width:8px;height:6px;border-radius:80% 10% 80% 30%;background:#ffb3cf;opacity:0;animation:bm-petal 1.3s ease-in forwards}
 .bm-petals.aura i{top:auto;bottom:6%;width:4px;height:10px;border-radius:50%;background:#9be8ff;box-shadow:0 0 6px rgba(56,189,248,.8);animation-name:bm-mote}
+.bm-petals.moon i{top:auto;bottom:6%;width:5px;height:5px;border-radius:50%;background:#ffe88a;box-shadow:0 0 6px rgba(255,226,122,.8);animation-name:bm-mote}
 @keyframes bm-mote{0%{opacity:0;transform:translateY(0)}20%{opacity:.95}70%{opacity:.7}100%{opacity:0;transform:translateY(clamp(-110px,-38cqh,-50px))}}
 @keyframes bm-petal{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}80%{opacity:.9}100%{opacity:0;transform:translate(var(--x),clamp(70px,52cqh,150px)) rotate(260deg)}}
 

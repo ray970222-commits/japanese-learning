@@ -220,6 +220,20 @@
       // front：爆炸畫在角色後面，前面只留淡淡一層，被打的角色一直看得到
       ctx.save(); ctx.globalCompositeOperation = 'destination-over'; put(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = m.front; put(); ctx.restore();
     }
+    // 身體散發的特效（角色的 breathe）：跟身體分開畫，所以會自己流動、被甩在後面
+    flare(ctx, dt, m, idx) {
+      const B = SKIN[this.charId]?.breathe; if (!B || !window.BodyAura) { this.aura = null; return; }
+      if (this.aura?.w !== this.cv.width || this.aura.of !== this.charId) { this.aura = new window.BodyAura(ASSET_BASE + 'vfx/' + B.art, this.cv.width, this.cv.height); this.aura.of = this.charId; }
+      const h = m.path?.[idx], off = h ? [this.head[0] - h[0] + this.px, this.head[1] - h[1] + this.py] : [this.px, this.py], id = this.moveId, L = B.fire?.[id];
+      if (B.hit?.[id] === idx && this.lit !== idx) this.aura.burst(this.head[0] + this.px, this.head[1] + this.py + 20);
+      this.lit = idx;
+      this.aura.step(dt, m.edge?.[idx] || m.edge?.[0], off, { fire: (Array.isArray(L) ? L[idx] : L) || 0, mist: B.mist?.[id] ?? 0 });
+      // art：這一招用畫好的火（<動作>_fire），數字是每格的濃度
+      const D = B.art2?.[id], n = D && Math.min(D.length - 1, Math.max(0, this.frame - 0.5)), i = Math.floor(n);
+      this.aura.ox = this.px; this.aura.oy = this.py;
+      this.aura.blaze(D && [loadSheet(this.charId, id + '_fire')], this.frame, this.head || [0, 0], dt, D ? D[i] + ((D[i + 1] ?? D[i]) - D[i]) * (n - i) : 0);
+      this.aura.draw(ctx);
+    }
     scorch(ctx, dt) {
       const h = this.heat; if (!h) return;
       h.t += dt; if (h.t < 0) return; if (h.t > h.last) { this.heat = null; return; }
@@ -306,7 +320,7 @@
         draw(k); ctx.restore();
       } else if (m.path?.length > 1) {
         // 換格前後各一小段：舊的先留著，新的疊上來再淡掉舊的，身體不會透明
-        const u = this.frame, b = Math.round(u), w = m.cut?.includes(b) ? 0.14 : m.soft?.includes(b) ? 0.5 : 0.34, q = b > 0 && b < m.frames ? (u - b + w) / (2 * w) : -1;
+        const u = this.frame, b = Math.round(u), w = m.cut?.includes(b) ? 0.14 : m.tight?.includes(b) ? 0.22 : m.soft?.includes(b) ? 0.5 : 0.34, q = b > 0 && b < m.frames ? (u - b + w) / (2 * w) : -1;
         if (q > 0 && q < 1) { ctx.globalAlpha = Math.min(1, (1 - q) * 2); draw(b - 1); ctx.globalAlpha = Math.min(1, q * 2); draw(b); ctx.globalAlpha = 1; } else draw(idx);
       } else draw(idx);
       // 光罩算在這一格裡一起融接，換動作時盾才不會閃斷
@@ -331,6 +345,7 @@
       const k = this.last.getContext('2d'); k.globalCompositeOperation = 'copy'; k.drawImage(cv, 0, 0);
       shade(cv, ctx, window.battleQuiz?.resolveArenaId());
       this.scorch(ctx, dt);
+      this.flare(ctx, dt, m, idx);
       this.drawOver(ctx, dt);
     }
   }

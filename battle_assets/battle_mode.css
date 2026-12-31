@@ -224,3 +224,9 @@
 .bm-res .tip{margin:9px 0 0;font-size:15px;color:var(--soft)}
 .bm-res-stat{display:flex;gap:8px;padding:14px 16px 18px}.bm-res-stat div{flex:1;text-align:center;padding:9px 4px 10px;border-radius:18px;background:rgba(255,255,255,.07)}.bm-res-stat b{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}.bm-res-stat span{font-size:14px;color:var(--soft)}
 @media (prefers-reduced-motion:reduce){.bm-res .bar i{transition:none}.bm-res-sign .glow{animation:none}}
+/* 異色烈空坐：變異時的暗場、紅金色光暈和提示 */
+.bm-dark.storm{background:radial-gradient(ellipse at 76% 60%,rgba(60,8,4,.3) 16%,rgba(14,4,8,.78) 100%)}
+.bm-banner.fin-doom{background:linear-gradient(90deg,#3a0d12,#8a3a12);border-color:#ffd875}
+.bm-banner.devour,.bm-pop.devour{color:#ffb27a}.bm-pop.devour .n{font-size:clamp(18px,4.6vw,30px)}
+.bm-fighter.doomed::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(255,170,70,.44),rgba(190,40,30,.26) 58%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.bm-fighter.doomed::before{animation:none}}

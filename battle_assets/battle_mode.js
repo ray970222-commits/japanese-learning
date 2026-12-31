@@ -42,8 +42,10 @@
   const keepTurn = (key, t) => { turnOf[key] = t; try { localStorage.setItem('bm-turn-' + key, JSON.stringify(t)); } catch {} return t; };
   const useTurn = (key, ids) => { const t = turnOf(key, ids), id = t.left[0]; keepTurn(key, { left: t.left.slice(1), last: id }); return id; };
   // 測試用：網址加 ?boss=darkrai 可以指定，指定時不算進輪流。最終 BOSS 真的上場才算輪過（見 _enterFinal）
-  const FINAL_IDS = FINALS.map((c) => c.id);
-  const pickBoss = () => { const b = new URLSearchParams(location.search).get('boss'); return BOSSES[b] ? b : turnOf('final', FINAL_IDS).left[0]; };
+  const FINAL_IDS = FINALS.filter((c) => !c.variant).map((c) => c.id); // 變異型態（variant）不進輪流，只會從本尊變過去
+  const pickBoss = () => { const b = new URLSearchParams(location.search).get('boss'); return BOSSES[b]?.variant?.of || (BOSSES[b] ? b : turnOf('final', FINAL_IDS).left[0]); };
+  // 這一場會不會變異：開打時就決定，沒抽中就不下載牠的圖。?boss=本尊 一定不變，?boss=變異型態 一定變
+  const pickVariant = (id) => { const c = FINALS.find((x) => x.variant?.of === id), b = new URLSearchParams(location.search).get('boss'); return c && (b === c.id || (!BOSSES[b] && Math.random() < c.variant.odds)) ? c.id : null; };
   // 第一關：超夢和小 BOSS 輪流。?first=mewtwo 可以指定。回傳 undefined＝超夢
   const pickFirst = () => { const b = new URLSearchParams(location.search).get('first'), all = [OPENER.id, ...Object.keys(FIRSTS)]; if (b === OPENER.id || all.length < 2) return undefined; if (FIRSTS[b]) return b; const id = useTurn('first', all); return id === OPENER.id ? undefined : id; };
 
@@ -125,13 +127,14 @@
     return entry;
   }
 
-  function preloadFighter(charId, boss, first) {
+  const sheetMs = (c, s, or) => MANIFEST?.[c]?.[s]?.dur?.reduce((a, b) => a + b, 0) || or; // 一個動作總共幾毫秒
+  function preloadFighter(charId, boss, first, mutant) {
     if (!MANIFEST) return;
     // 分批載入：先抓開打就會用到的，終結技、倒地、進化等前一批好了再抓
-    const evo = MEGA[charId]?.to, pal = FIGHTERS[evo]?.clone?.char, chars = [charId, first, evo, boss, pal].filter(Boolean);
+    const evo = MEGA[charId]?.to, pal = FIGHTERS[evo]?.clone?.char, chars = [charId, first, evo, boss, mutant, pal].filter(Boolean);
     // 換角色時放掉上一隻的圖，手機記憶體才不會一直累積
     for (const k of Object.keys(SHEET_CACHE)) if (!chars.some((c) => k.startsWith(c + '_'))) delete SHEET_CACHE[k];
-    const late = (c, m) => c === evo || c === boss || c === pal || m === 'finisher' || m === 'ko' || m === MEGA[charId]?.sheet;
+    const late = (c, m) => c === evo || c === boss || c === mutant || c === pal || m === 'finisher' || m === 'ko' || m === MEGA[charId]?.sheet;
     const all = chars.flatMap((c) => Object.keys(MANIFEST[c] || {}).map((m) => [c, m]));
     const wait = all.filter(([c, m]) => !late(c, m)).sort((a, b) => (b[1] === 'idle') - (a[1] === 'idle')).map(([c, m]) => {
       const e = loadSheet(c, m);
@@ -189,7 +192,8 @@
       this.buffers();
     }
     // 換成寬畫布（光束要能伸到玩家面前）
-    widen([w, h, px, py]) { this.cv.width = w; this.cv.height = h; this.px = px; this.py = py; this.cv.classList.add('wide'); this.shownId = null; this.buffers(); }
+    // canvas 第五個寫 true：照畫布大小自己算位置，不用另外寫樣式
+    widen([w, h, px, py, own]) { this.cv.width = w; this.cv.height = h; this.px = px; this.py = py; this.cv.classList.add('wide'); if (own || this.own) { const p = (v) => (v / 3.84).toFixed(3) + '%', s = this.cv.style; [s.width, s.height, s.left, s.top] = own ? [p(w), p(h), p(-px), p(-py)] : ['', '', '', '']; this.own = own; } this.shownId = null; this.buffers(); }
     buffers() {
       const canvasEl = this.cv;
       [this.prev, this.last, this.tmp] = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = canvasEl.width; c.height = canvasEl.height; return c; });
@@ -272,7 +276,7 @@
       this.clock = (this.clock || 0) + dt;
       const draw = (k) => ctx.drawImage(entry.img, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, m.ox + this.px, m.oy + this.py, m.fw, m.fh);
       // 分格動作（最終 BOSS）：換到下一格時短短融接，不會一張一張跳
-      if (m.dur && idx !== this.shown && (this.frame > 0.001 || m.cyc) && this.moveId === this.shownId) { const c = this.prev.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(this.last, 0, 0); this.mix = 1; this.mixT = m.keys ? 0.02 : m.mix ? m.mix : this.moveId === 'nap' ? 0.45 : Math.min(0.085, Math.max(0.035, m.dur[idx] * 0.00062)); }
+      if (m.dur && idx !== this.shown && (this.frame > 0.001 || m.cyc) && this.moveId === this.shownId) { const c = this.prev.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(this.last, 0, 0); this.mix = 1; this.mixT = m.keys ? 0.02 : m.cut?.includes(idx) ? 0.028 : m.mix ? m.mix : this.moveId === 'nap' ? 0.45 : Math.min(0.085, Math.max(0.035, m.dur[idx] * 0.00062)); }
       this.shown = idx; this.shownId = this.moveId; this.shownBy = this.charId;
       if (this.onFrame) { const f = this.onFrame; while (this.fired < idx && this.onFrame === f) { const i = ++this.fired, n = m.keys ? m.keys.indexOf(i) : i; if (n >= 0) f(n); } } // 補過中間格的圖：只在原本的關鍵格通知
       if (this.moveId === 'idle' || this.moveId === this.rest) {
@@ -535,7 +539,8 @@ ${PLAYERS.map((c) => `
         kind, lastMove: '',
         ...(first && { first, entering: true }), // 第一關不是超夢時才有
       };
-      ensureManifest().then(() => this.state && preloadFighter(this.prefs.fighter, this.final.char, this.first.char));
+      const mutant = pickVariant(this.state.boss); if (mutant) this.state.mutant = mutant;
+      ensureManifest().then(() => this.state && preloadFighter(this.prefs.fighter, this.final.char, this.first.char, BOSSES[this.state.mutant]?.char));
     }
 
     resolveArenaId() { return this.scene || 'stadium'; }
@@ -707,6 +712,10 @@ ${PLAYERS.map((c) => `
         this.state.waitFinal = true; this.ratio = 1; this._updateTimerUI(this.timeLimitFor(kind), 1);
         this._later(() => this.startQuestionTimer(kind, onTimeout), 200); return;
       }
+      if (this.state.stage === 2 && this.introEnd > performance.now()) { // BOSS 還在變異：播完才開始倒數
+        this.ratio = 1; this._updateTimerUI(this.timeLimitFor(kind), 1);
+        this._later(() => this.startQuestionTimer(kind, onTimeout), this.introEnd - performance.now() + 20); return;
+      }
       if (this.between) {
         this._clearTimers(); this._enterFinal(); this.ratio = 1; this._updateTimerUI(this.timeLimitFor(kind), 1);
         this._later(() => this.startQuestionTimer(kind, onTimeout), 1500); return;
@@ -757,6 +766,7 @@ ${PLAYERS.map((c) => `
       const st = this.state, F = this.final; if (st.stage !== 2) return '';
       if (!mid && st.veil) return F.veil.text.slow;
       const air = this._airHint(false); if (air) return air;
+      if (!mid && st.rage && F.doom) return F.doom.text.slow;
       if (!mid && F.recoil) return F.recoil.text.slow;
       return st.rage && F.evade ? F.evade.text.slow : '';
     }
@@ -788,6 +798,7 @@ ${PLAYERS.map((c) => `
         this._banner(G.line, G.bar); this._updateUI();
       }
       if (st) st.megaDue = 0;
+      this._mutate(true); // 變異還沒播就換題：直接變好
       this._dreamUI(); this._cloneUI();
     }
     // 讓超夢的站姿和光罩跟目前的屏障狀態一致
@@ -1046,7 +1057,7 @@ ${PLAYERS.map((c) => `
       if (!this.prefs.enabled || !this.state) return null;
       this._flush();
       this.dash?.cancel(); this.dash = null; document.getElementById('bmDark')?.classList.remove('on');
-      if (this.between) this._enterFinal();
+      if (this.between) { this._enterFinal(); this._mutate(true); }
       const st = this.state;
       if (st.rage && this.mSprite) this.mSprite.rest = this.rageRest;
       // 小 BOSS 睡著時：這一題答完就會醒，不管對錯
@@ -1067,7 +1078,7 @@ ${PLAYERS.map((c) => `
         // BOSS 的 airlock：半血前，快速答對的傷害跟中速一樣
         const A = st.stage === 2 && !st.rage && tier === 'crit' && this.final.airlock, baseDmg = A ? f.moves.med.dmg : baseMv.dmg;
         // BOSS 的 delta：半血後固定減傷，已經連對夠多題才能穿透
-        const air = st.stage === 2 && st.rage && this.final.delta, thin = air && streak < air.combo ? 1 - air.cut : 1;
+        const air = st.stage === 2 && st.rage && this.final.delta, slow = st.stage === 2 && st.rage && tier === 'light' && this.final.doom, thin = air && streak < air.combo ? 1 - air.cut : slow ? 1 - slow.cut : 1; // doom：半血後，慢速答對的傷害變少
         // 最終 BOSS 的偽裝會擋下第一擊；答得太慢（最弱那級）打不破，也不扣血
         const veiled = st.stage === 2 && st.veil, blocked = veiled && tier === 'light', veil = veiled && !blocked;
         // 主角光環：剩 1 HP 時，每一擊都 +50%
@@ -1134,7 +1145,7 @@ ${PLAYERS.map((c) => `
             this._pop(28, 24, `-${sting}`, K.text.tag, 'sand'); SFX.thud(); this._thud();
             if (!isFinisher) this._banner(fill(K.text.line, sting), 'sand');
           }, 320);
-          this._pop(blocked ? 76 : 80, 13, blocked ? V.blocked : `-${pierce && !isFinisher ? raw : main}`, blocked ? V.blockedSub : veil ? (boost > 1 ? fill(V.brokenBoost, plus(boost)) : V.broken) : isFinisher ? W.finish : shielded && !pierce ? BARRIER.text.weak : slap ? N.text.wakeTag : A ? A.text.tag : thin < 1 ? air.text.tag : air && streak === air.combo ? air.text.line : boost > 1 ? W.stand(plus(boost)) : (tier === 'crit' ? W.crit : W.hit), mv.pop);
+          this._pop(blocked ? 76 : 80, 13, blocked ? V.blocked : `-${pierce && !isFinisher ? raw : main}`, blocked ? V.blockedSub : veil ? (boost > 1 ? fill(V.brokenBoost, plus(boost)) : V.broken) : isFinisher ? W.finish : shielded && !pierce ? BARRIER.text.weak : slap ? N.text.wakeTag : A ? A.text.tag : thin < 1 ? (slow || air).text.tag : air && streak === air.combo ? air.text.line : boost > 1 ? W.stand(plus(boost)) : (tier === 'crit' ? W.crit : W.hit), mv.pop);
           if (isFinisher) {
             // 破盾同時擊倒：碎裂前三格播完直接倒地，不會站回來
             const fall = () => this.mSprite?.play('ko', { holdLast: true, onFrame: st.stage === 2 && this.final.koCool !== undefined ? (i) => { if (i === this.final.koCool && this.mSprite) this.mSprite.heat = null; } : null });
@@ -1301,7 +1312,9 @@ ${PLAYERS.map((c) => `
       this._flush();
       Object.assign(st, { stage: 2, mHp: F.hp, mMax: F.hp, veil: !!F.veil, rage: false, dream: 0, fury: false, guard: guardsOf(this.prefs.fighter), barrier: null, barrierHits: 0, pHp: Math.min(maxHp(st), st.pHp + F.heal), ...(st.sheltered && { sheltered: false }) });
       const m = this.mSprite;
-      if (m) { if (F.canvas) m.widen(F.canvas); else if (st.first) m.narrow(); m.setChar(F.char); m.rest = 'idle'; m.heat = null; m.shield = null; m.play('enter'); }
+      if (m) { if (F.canvas) m.widen(F.canvas); else if (st.first) m.narrow(); m.setChar(F.char); m.rest = 'idle'; m.heat = null; m.shield = null; m.play('enter', st.mutant ? { onDone: () => this._mutate() } : {}); }
+      this.introEnd = 0;
+      if (st.mutant) { const t = sheetMs(F.char, 'enter', 1200); this.introEnd = performance.now() + t + sheetMs(BOSSES[st.mutant].char, BOSSES[st.mutant].variant.sheet, 2000) + 200; this._later(() => this._mutate(), t + 300); }
       F.size ? this._pullBack() : this._size();
       this.stageBg?.setCameraFocus(0.7, 0.1); this.stageBg?.burst();
       SFX.hit(false, true);
@@ -1310,6 +1323,29 @@ ${PLAYERS.map((c) => `
       this._later(() => this.stageBg?.setCameraFocus(0, 0), 1300);
       this._updateUI();
       return true;
+    }
+    // 變異（角色檔的 variant）：本尊登場後原地變成另一隻，整個換掉（血量、名字、特性、招式、圖）
+    // now：玩家已經作答或離開畫面，不播動畫直接換好
+    _mutate(now) {
+      const st = this.state; if (!st?.mutant || st.stage !== 2) return;
+      const old = this.final; st.boss = st.mutant; delete st.mutant;
+      const F = this.final, V = F.variant, m = this.mSprite; Object.assign(st, { mHp: F.hp, mMax: F.hp, veil: !!F.veil });
+      if (m && String(F.canvas) !== String(old.canvas)) m.widen(F.canvas || [384, 384, 0, 0]);
+      m?.setChar(F.char);
+      if (now || !m) { this.introEnd = 0; m?.play('idle', { loop: true }); this._updateUI(); return; }
+      const dark = document.getElementById('bmDark'); dark?.classList.add('on', 'storm');
+      let shown = false;
+      const show = () => { // 破殼那一格：閃光、震動，名字和血量這時才換
+        if (shown) return; shown = true;
+        dark?.classList.remove('on'); m.mix = 0; m.hold = 0.07;
+        this.stageBg?.burst(); SFX.hit(false, true); this._thud();
+        this._banner(words(F).enter(F.name), 'fin-doom'); this._updateUI();
+      };
+      SFX.charge(); this._banner(V.line, 'fin-doom'); this.stageBg?.setCameraFocus(0.7, 0.12);
+      const len = sheetMs(F.char, V.sheet, 2000);
+      m.play(V.sheet, { onFrame: (i) => { if (i === V.burst) show(); } });
+      this._later(show, len + 100); // 圖沒載到也會換好
+      this._later(() => { this.stageBg?.setCameraFocus(0, 0); dark?.classList.remove('storm'); }, len);
     }
     // 血量剩一半：扯破偽裝，之後的攻擊更痛
     _awaken() {
@@ -1383,6 +1419,8 @@ ${PLAYERS.map((c) => `
       const bite = D && st.dream ? Math.round(maxHp(st) * D.bite) : 0;
       // 兩段一起算，主角光環才不會被追加的傷害繞過去
       const { dmg, isFinisher, saved, parried } = this._takeHit(raw + bite), main = Math.min(dmg, raw), extra = dmg - main;
+      // devour：打中玩家就回血。被分身擋下、或已經打倒玩家時不回
+      const G = F.devour, gain = G && !parried && !isFinisher ? Math.min(st.mMax - st.mHp, Math.round(st.mMax * G.heal)) : 0; if (gain) { st.mHp += gain; st.mHealing = gain; }
       const first = st.rage && !st.fury && !F.vent; if (st.rage) st.fury = true;
       // 時間到、或半血後第一次反擊，用大招；其他照比重抽，不連續兩次同一招
       let id = (st.rage && F.reform) || F.big; // reform：換過樣子之後的大招
@@ -1407,6 +1445,7 @@ ${PLAYERS.map((c) => `
         if (parried) { this._cloneBreak(); this._updateUI(); return; }
         this._pop(28, 10, `-${main}`, isFinisher ? W.finish : isTimeout ? W.late : W.struck, 'boss' + (isFinisher ? ' fin' : ''));
         if (isFinisher) { this._faint(); this._koStamp('K.O.!!', 'lose'); } else if (!saved) this._hurt();
+        if (gain) this._later(() => { if (!st.mHealing) return; st.mHealing = 0; this._pop(80, 13, `+${gain} HP`, G.text.name, 'devour'); if (!saved) this._banner(fill(G.text.line, gain), 'devour'); this._updateUI(); }, 520);
         if (saved) this._aura(); else if (shaken) this._later(() => this._banner(mv.jolt.line, 'sand'), 380);
         if (extra > 0) this._later(() => { this._pop(36, 32, `-${extra}`, D.text.bite, 'boss dream'); this._banner(fill(D.text.biteLine, extra), 'dream'); }, 380);
         this._updateUI();

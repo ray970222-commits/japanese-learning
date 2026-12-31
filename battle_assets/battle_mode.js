@@ -202,6 +202,12 @@
     }
     narrow() { if (this.px || this.cv.width !== 384) { this.widen([384, 384, 0, 0]); this.cv.classList.remove('wide'); } } // 從寬畫布換回一般大小
     setChar(charId) { this.charId = charId; }
+    // 頭的路線（manifest 的 path：每格頭的位置）：格與格之間連續移動，到轉折點會自然慢下來，不會衝過頭
+    headAt(P, u) {
+      const n = P.length, x = Math.min(n - 1, Math.max(0, u - 0.5)), i = Math.min(n - 2, Math.floor(x)), f = x - i; if (n < 2) return P[0];
+      const tan = (k, a) => { if (k < 1 || k > n - 2) return 0; const d = P[k][a] - P[k - 1][a], e = P[k + 1][a] - P[k][a]; return d * e <= 0 ? 0 : 2 * d * e / (d + e); };
+      return [0, 1].map((a) => P[i][a] * (1 + 2 * f) * (1 - f) ** 2 + tan(i, a) * f * (1 - f) ** 2 + P[i + 1][a] * f * f * (3 - 2 * f) + tan(i + 1, a) * f * f * (f - 1));
+    }
     burn(kind, wait, last) { this.heat = { kind, t: -wait, last }; }
     // 疊一段爆炸圖在自己身上（不影響動作）
     overlay(charId, moveId) { this.over = { e: loadSheet(charId, moveId), f: 0 }; }
@@ -243,6 +249,7 @@
       this.holdLast = holdLast;
       this.onDone = onDone;
       const c = this.prev.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(this.last, 0, 0); this.mix = 1; const B = SKIN[this.charId]?.blend; this.mixT = B?.to?.[moveId] ?? SKIN[this.shownBy]?.blend?.from?.[this.shownId] ?? B?.all ?? 0.16;
+      this.from = this.head; // 上一個動作結束時頭的位置，換動作時從那裡接過去
       loadSheet(this.charId, moveId);
     }
     step(dt) {
@@ -264,7 +271,7 @@
           idx = Math.floor(this.frame);
         } else if (this.holdLast) {
           idx = m.frames - 1;
-          this.frame = idx;
+          this.frame = m.path ? m.frames - 0.001 : idx; // 有 path 的停在最後一格的尾端，前一格才會完全消掉
         } else {
           const cb = this.onDone;
           this.onDone = null;
@@ -274,9 +281,11 @@
         }
       }
       this.clock = (this.clock || 0) + dt;
-      const draw = (k) => ctx.drawImage(entry.img, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, m.ox + this.px, m.oy + this.py, m.fw, m.fh);
+      const head = m.path ? this.headAt(m.path, this.frame) : null, join = head && this.from && this.mix > 0 ? this.mix ** 2 * (3 - 2 * this.mix) : 0, gap = join ? [this.from[0] - head[0], this.from[1] - head[1]] : [0, 0];
+      this.head = head && [head[0] + gap[0] * join, head[1] + gap[1] * join];
+      const draw = (k) => { const h = m.path && (m.path[k] || m.path[0]); ctx.drawImage(entry.img, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, m.ox + this.px + (h ? this.head[0] - h[0] : 0), m.oy + this.py + (h ? this.head[1] - h[1] : 0), m.fw, m.fh); };
       // 分格動作（最終 BOSS）：換到下一格時短短融接，不會一張一張跳
-      if (m.dur && idx !== this.shown && (this.frame > 0.001 || m.cyc) && this.moveId === this.shownId) { const c = this.prev.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(this.last, 0, 0); this.mix = 1; this.mixT = m.keys ? 0.02 : m.cut?.includes(idx) ? 0.028 : m.mix ? m.mix : this.moveId === 'nap' ? 0.45 : Math.min(0.085, Math.max(0.035, m.dur[idx] * 0.00062)); }
+      if (m.dur && !m.path && idx !== this.shown && (this.frame > 0.001 || m.cyc) && this.moveId === this.shownId) { const c = this.prev.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(this.last, 0, 0); this.mix = 1; this.mixT = m.keys ? 0.02 : m.cut?.includes(idx) ? 0.028 : m.mix ? m.mix : this.moveId === 'nap' ? 0.45 : Math.min(0.085, Math.max(0.035, m.dur[idx] * 0.00062)); }
       this.shown = idx; this.shownId = this.moveId; this.shownBy = this.charId;
       if (this.onFrame) { const f = this.onFrame; while (this.fired < idx && this.onFrame === f) { const i = ++this.fired, n = m.keys ? m.keys.indexOf(i) : i; if (n >= 0) f(n); } } // 補過中間格的圖：只在原本的關鍵格通知
       if (this.moveId === 'idle' || this.moveId === this.rest) {
@@ -295,6 +304,10 @@
         const foot = m.oy + m.fh - 3 + this.py, mid = 192 + this.px, q = B ? 0.4 : 1;
         ctx.save(); ctx.translate(mid, foot - (m.float || 0) * (1 + y) / 2); ctx.scale(1 - y * 0.004 * q, 1 + y * 0.011 * q); ctx.translate(-mid, -foot);
         draw(k); ctx.restore();
+      } else if (m.path?.length > 1) {
+        // 換格前後各一小段：舊的先留著，新的疊上來再淡掉舊的，身體不會透明
+        const u = this.frame, b = Math.round(u), w = m.cut?.includes(b) ? 0.14 : m.soft?.includes(b) ? 0.5 : 0.34, q = b > 0 && b < m.frames ? (u - b + w) / (2 * w) : -1;
+        if (q > 0 && q < 1) { ctx.globalAlpha = Math.min(1, (1 - q) * 2); draw(b - 1); ctx.globalAlpha = Math.min(1, q * 2); draw(b); ctx.globalAlpha = 1; } else draw(idx);
       } else draw(idx);
       // 光罩算在這一格裡一起融接，換動作時盾才不會閃斷
       const ward = this.shield && SKIN[this.charId]?.barrier;
@@ -306,7 +319,7 @@
       if (this.mix > 0) {
         const p = this.mix = Math.max(0, this.mix - dt / this.mixT), t = this.tmp.getContext('2d');
         if (SKIN[this.charId]?.blend?.solid) { // 兩格姿勢差很多時：新的先疊上去、舊的再淡掉，身體不會透明
-          t.globalCompositeOperation = 'copy'; t.globalAlpha = Math.min(1, p * 2); t.drawImage(this.prev, 0, 0);
+          t.globalCompositeOperation = 'copy'; t.globalAlpha = Math.min(1, p * 2); t.drawImage(this.prev, gap[0] * (join - 1), gap[1] * (join - 1));
           t.globalCompositeOperation = 'source-over'; t.globalAlpha = Math.min(1, (1 - p) * 2); t.drawImage(cv, 0, 0);
         } else {
           t.globalCompositeOperation = 'copy'; t.globalAlpha = 1 - p; t.drawImage(cv, 0, 0);

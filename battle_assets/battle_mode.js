@@ -301,8 +301,13 @@
       // 換動作的瞬間，把上一個姿勢融接過來，不會硬切
       if (this.mix > 0) {
         const p = this.mix = Math.max(0, this.mix - dt / this.mixT), t = this.tmp.getContext('2d');
-        t.globalCompositeOperation = 'copy'; t.globalAlpha = 1 - p; t.drawImage(cv, 0, 0);
-        t.globalCompositeOperation = 'lighter'; t.globalAlpha = p; t.drawImage(this.prev, 0, 0);
+        if (SKIN[this.charId]?.blend?.solid) { // 兩格姿勢差很多時：新的先疊上去、舊的再淡掉，身體不會透明
+          t.globalCompositeOperation = 'copy'; t.globalAlpha = Math.min(1, p * 2); t.drawImage(this.prev, 0, 0);
+          t.globalCompositeOperation = 'source-over'; t.globalAlpha = Math.min(1, (1 - p) * 2); t.drawImage(cv, 0, 0);
+        } else {
+          t.globalCompositeOperation = 'copy'; t.globalAlpha = 1 - p; t.drawImage(cv, 0, 0);
+          t.globalCompositeOperation = 'lighter'; t.globalAlpha = p; t.drawImage(this.prev, 0, 0);
+        }
         ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(this.tmp, 0, 0);
       }
       // 記住沒打光的樣子，給下一次融接用
@@ -633,10 +638,11 @@ ${PLAYERS.map((c) => `
       lf.style.left = near(lf); rf.style.right = near(rf);
     }
 
+    // 運河場景的地面比較高，巨大的對手要再小一點，頭才不會頂到血條
     // [對手, 我方] 的大小：我方自己的 size，再乘上特別巨大的對手讓我方縮小的倍率
     sizes() { const [foe, me] = this.foe.size || [1, 1]; return [foe, +(me * (PLAYER[this.prefs.fighter].size || 1)).toFixed(3)]; }
     _size() {
-      const [foe, me] = this.sizes(), put = (id, v) => { const e = document.getElementById(id); if (e && (v !== 1 || e.dataset.size)) { e.dataset.size = v; e.style.setProperty('--size', v); } };
+      const low = this.foe.size && this.resolveArenaId() === 'canal', [foe, me] = this.sizes().map((v, i) => low ? +(v * [0.9, 0.94][i]).toFixed(3) : v), put = (id, v) => { const e = document.getElementById(id); if (e && (v !== 1 || e.dataset.size)) { e.dataset.size = v; e.style.setProperty('--size', v); } };
       put('bmRightF', foe); put('bmLeftF', me);
     }
 
@@ -646,7 +652,7 @@ ${PLAYERS.map((c) => `
       const box = (e) => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight, e.offsetWidth], was = els.every(Boolean) && els.map(box);
       this._size(); this._ground();
       if (!arena || !was || !els[0].animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-      const IN = 480, ALL = 1900, NEAR = 0.14, W = arena.clientWidth / 2, H = arena.clientHeight / 2, ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * k * (k * (k * 6 - 15) + 10); };
+      const IN = 480, ALL = 1900, NEAR = this.resolveArenaId() === 'canal' ? 0.06 : 0.14, W = arena.clientWidth / 2, H = arena.clientHeight / 2, ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * k * (k * (k * 6 - 15) + 10); };
       const back = (t) => ease((t - IN) / (ALL - IN)), zoom = (t) => 1 + NEAR * (t < IN ? ease(t / IN) : 1 - back(t));
       els.forEach((e, i) => {
         const to = box(e), from = i ? to : was[0], frames = Array.from({ length: 39 }, (_, n) => {

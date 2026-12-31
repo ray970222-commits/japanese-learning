@@ -390,6 +390,7 @@ BattleCharacters.add({
   // 德爾塔氣流：半血後傷害少三成；已經連對 2 題，下一擊起才是全額
   delta: { cut: 0.3, combo: 2, text: { tag: '德爾塔氣流！傷害 -30%', line: '穿透氣流！', slow: '再連對 {n} 題穿透氣流', open: '氣流已穿透！快速答對！' } },
   reform: 'spear', // 半血後換成超級烈空坐：受傷用 hurt_big，大招用這一招
+  blend: { all: 0.08, solid: true }, // 每格姿勢差很多，換格時身體保持不透明
   style: 'frames', big: 'ascent',
   moves: {
     rush: { name: '龍之俯衝', sheet: 'rush', odds: [3, 0], hit: 9, stop: 0.055, dash: [560, 800, 960, 1240], reach: 0.6 },

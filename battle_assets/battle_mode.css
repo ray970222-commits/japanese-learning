@@ -43,7 +43,7 @@
 /* Fighters aligned with BattleStageBG v9 z-index:10 & floor parallax */
 .bm-fighter{
   position:absolute;bottom:10px;
-  width:clamp(88px,66cqh,190px);height:clamp(88px,66cqh,190px);
+  width:calc(clamp(88px,66cqh,190px)*var(--size,1));height:calc(clamp(88px,66cqh,190px)*var(--size,1));
   display:flex;align-items:flex-end;justify-content:center;
   z-index:10;transform-origin:center bottom;will-change:transform;
   transform:translate(var(--bg-floor-x, 0px), var(--bg-floor-y, 0px));
@@ -57,8 +57,8 @@
 .bm-clone.front{z-index:4;transform:translateX(50%)}
 .bm-banner.clone{color:#a8ecff}
 .bm-fighter canvas.big{position:absolute;width:138.542%;height:129.167%;left:-9.375%;top:-26.042%;max-width:none}
-.bm-fighter.left{left:clamp(6px,4vw,38px)}
-.bm-fighter.right{right:clamp(6px,4vw,38px);bottom:14px}
+.bm-fighter.left{left:calc(clamp(6px,4vw,38px) + clamp(88px,66cqh,190px)*(1 - var(--size,1))/2)}
+.bm-fighter.right{right:calc(clamp(6px,4vw,38px) + clamp(88px,66cqh,190px)*(1 - var(--size,1))/2);bottom:14px}
 .bm-fighter.left.lunge{animation:bm-lunge .64s cubic-bezier(.18,.88,.32,1)}
 @keyframes bm-lunge{0%{transform:translate(var(--bg-floor-x,0px),var(--bg-floor-y,0px))}22%{transform:translate(calc(var(--bg-floor-x,0px) - 10px),var(--bg-floor-y,0px))}52%{transform:translate(calc(var(--bg-floor-x,0px) + clamp(110px,34vw,300px)*var(--near,1)),var(--bg-floor-y,0px))}100%{transform:translate(var(--bg-floor-x,0px),var(--bg-floor-y,0px))}}
 
@@ -214,7 +214,7 @@
 @keyframes bmResGlow{50%{opacity:.5;scale:1.05}}
 .bm-res-sign h1{position:relative;font-size:31px;letter-spacing:.24em;text-indent:.24em;line-height:1.2;color:#fff6e0;text-shadow:0 1px 3px rgba(40,36,70,.55),0 2px 16px rgba(40,36,70,.65);margin:0}
 .bm-res-who::before{content:"";position:absolute;left:22%;right:22%;bottom:0;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(18,16,36,.5),transparent)}
-.bm-res-who{position:absolute;bottom:11%;width:58%;aspect-ratio:1}.bm-res-who.me{left:-3%}.bm-res-who.foe{right:-3%}.bm-res.win .bm-res-who.me{width:66%;left:17%}.bm-res-who.girth{width:44%!important;right:5%!important}.bm-res-who canvas{position:absolute;max-width:none;height:auto}
+.bm-res-who{transform-origin:50% 100%;position:absolute;bottom:11%;width:58%;aspect-ratio:1}.bm-res-who.me{left:-3%}.bm-res-who.foe{right:-3%}.bm-res.win .bm-res-who.me{width:66%;left:17%}.bm-res-who.girth{width:44%!important;right:5%!important}.bm-res-who canvas{position:absolute;max-width:none;height:auto}
 .bm-res-boss{padding:6px 20px 6px;text-align:center}
 .bm-res-boss ul{display:flex;list-style:none;margin:0 auto;padding:0;max-width:340px}
 .bm-res-boss li{flex:1;position:relative;font-size:14px;color:var(--soft)}.bm-res-boss li+li::before{content:"";position:absolute;top:13px;right:calc(50% + 20px);left:calc(-50% + 20px);height:3px;border-radius:2px;background:var(--soft);opacity:.28}

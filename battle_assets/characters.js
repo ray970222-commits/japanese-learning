@@ -341,7 +341,8 @@ BattleCharacters.add({
 BattleCharacters.add({
   id: 'pikachu', role: 'player', order: 1,
   card: { icon: '⚡', tag: '3 連擊進化 Y', moves: '電光一閃・電球・十萬伏特｜3 連擊變身噴火龍 Y 披風！', trait: '特性（進化後）：主角光環，每隻 BOSS 可撐住 1 次致命傷，剩 1 HP 時攻擊 +50%' },
-  bigCanvas: true, // 進化後的圖比較大
+  bigCanvas: [576, 524, 64, 128], // 噴火龍虛影很大：畫布寬、高、左邊和上面多留的空間
+  size: 0.9, // 體型嬌小：畫面上縮小一成（進化前後都是）；噴火龍虛影的圖已經放大補回來，看起來跟原本一樣大
   forms: {
     pikachu: {
       name: '皮卡丘', sub: 'Lv.50', icon: '⚡', power: 1,
@@ -380,6 +381,7 @@ BattleCharacters.add({
   id: 'rayquaza', role: 'final', order: 4, char: 'rayquaza',
   name: '烈空坐', hpRate: 1.2, hitRate: 1.1, rageRate: 0.9334, // 血量 240；答錯 24、時間到 31；半血後 1.5 × 0.9334＝1.4 倍
   canvas: [624, 424, 200, 40],
+  size: [1.24, 0.88], // 巨龍：牠放大、我方縮小，只在這一戰
   tag: ['氣閘', '德爾塔氣流'],
   awaken: '烈空坐超級進化！「德爾塔氣流」捲起！', burst: 9,
   glow: 'skyward', // 半血後身後的青金色光暈
@@ -392,7 +394,7 @@ BattleCharacters.add({
   moves: {
     rush: { name: '龍之俯衝', sheet: 'rush', odds: [3, 0], hit: 9, stop: 0.055, dash: [560, 800, 960, 1240], reach: 0.6 },
     ascent: { name: '畫龍點睛', sheet: 'ascent', odds: [2, 0], hit: 10, shot: ['ascent_orb', 8, 10], boom: 'ascent_boom', stop: 0.07 },
-    dive: { name: '龍之俯衝', sheet: 'mega_ascent', odds: [0, 2], hit: 9, stop: 0.055, dash: [560, 800, 960, 1240], reach: 0.6 },
+    dive: { name: '龍之俯衝', sheet: 'mega_rush', odds: [0, 2], hit: 9, stop: 0.055, dash: [560, 800, 960, 1240], reach: 0.6 },
     spear: { name: '畫龍點睛', sheet: 'mega_ascent', odds: [0, 3], hit: 10, shot: ['ascent_orb', 8, 10], boom: 'ascent_boom', stop: 0.07 },
   },
   ja: {

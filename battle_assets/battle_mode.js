@@ -25,6 +25,8 @@
   // 有好幾種進化的角色，每場開打先隨機決定這場進化成誰，只下載那一隻的圖。?evo=umbreon 可以指定
   const pickEvolution = (id) => { const c = PLAYER[id]; if (!c.alts) return; const b = new URLSearchParams(location.search).get('evo'); MEGA[id] = c.alts.find((e) => e.to === b) || c.alts[Math.floor(Math.random() * c.alts.length)]; };
   // 圖檔名稱 → 呼吸和淡接的設定
+  // 我方的大畫布：true 是標準大小，也可以寫 [寬, 高, 左邊多留, 上面多留]
+  const bigCanvas = (b) => { if (!b) return ' width="384" height="384"'; if (!b.length) return ' class="big" width="532" height="496"'; const [w, h, x, y] = b, p = (v) => (v / 3.84).toFixed(3) + '%'; return ` class="big" width="${w}" height="${h}" style="width:${p(w)};height:${p(h)};left:-${p(x)};top:-${p(y)}"`; };
   const SKIN = { ...FIGHTERS, ...Object.fromEntries([OPENER, ...Object.values(FIRSTS), ...FINALS].map((c) => [c.char, c])) };
   // BOSS 輪流出現：每一輪每隻各一次，順序隨機，跨輪也不會連兩場一樣。順序記在裝置裡，關掉再開會接著輪
   const turnOf = (key, ids) => { // 回傳 { left: 這一輪還沒出場的, last: 上一場的 }
@@ -557,7 +559,7 @@ ${PLAYERS.map((c) => `
             <div class="bm-btag" id="bmBTag" hidden></div>
             <div class="bm-dream" id="bmDream" hidden></div>
             <div id="bmComboSlot"></div>
-            <div class="bm-fighter left" id="bmLeftF"><div class="bm-shadow"></div><canvas id="bmPCanvas"${PLAYER[this.prefs.fighter].bigCanvas ? ' class="big" width="532" height="496"' : ' width="384" height="384"'}></canvas></div>
+            <div class="bm-fighter left" id="bmLeftF"><div class="bm-shadow"></div><canvas id="bmPCanvas"${bigCanvas(PLAYER[this.prefs.fighter].bigCanvas)}></canvas></div>
             <div class="bm-fighter right" id="bmRightF"><div class="bm-shadow"></div><canvas id="bmMCanvas" width="384" height="384"></canvas></div>
           </div>
           <div class="bm-line">
@@ -568,9 +570,11 @@ ${PLAYERS.map((c) => `
 
         const arena = document.getElementById('bmArena');
         this.pSprite = new SpritePlayer(document.getElementById('bmPCanvas'), this.state.fighter);
+        const room = PLAYER[this.prefs.fighter].bigCanvas; if (room?.length) [, , this.pSprite.px, this.pSprite.py] = room;
         this.mSprite = new SpritePlayer(document.getElementById('bmMCanvas'), this.foe.char);
         this.gemFlow = new GemFlow(document.getElementById('bmMegaGauge'));
         if (this.foe.canvas) this.mSprite.widen(this.foe.canvas);
+        this._size();
         if (this.state.rage) this.mSprite.rest = this.rageRest;
         if (this.state.nap) this.mSprite.rest = 'nap';
         this._syncShield();
@@ -625,8 +629,33 @@ ${PLAYERS.map((c) => `
       const fit = Math.min(1, (h / w) * (16 / 9)), up = canal ? Math.max(3, h * (0.5 - 0.28 / fit)) : 0;
       lf.style.bottom = canal ? `${up.toFixed(1)}px` : h < 170 ? '4px' : '10px'; rf.style.bottom = canal ? `${up.toFixed(1)}px` : h < 170 ? '5px' : '14px';
       // 手機畫面扁、角色變小時，往中間靠一點才會站在平台上
-      const side = h < 170 && w < 700 ? Math.max(0, w * 0.21 - lf.offsetWidth / 2) : 0;
-      lf.style.left = side > 16 ? `${side.toFixed(1)}px` : ''; rf.style.right = side > 16 ? `${side.toFixed(1)}px` : '';
+      const near = (el) => { const side = h < 170 && w < 700 ? Math.max(0, w * 0.21 - el.offsetWidth / 2) : 0; return side > 16 ? `${side.toFixed(1)}px` : ''; };
+      lf.style.left = near(lf); rf.style.right = near(rf);
+    }
+
+    // [對手, 我方] 的大小：我方自己的 size，再乘上特別巨大的對手讓我方縮小的倍率
+    sizes() { const [foe, me] = this.foe.size || [1, 1]; return [foe, +(me * (PLAYER[this.prefs.fighter].size || 1)).toFixed(3)]; }
+    _size() {
+      const [foe, me] = this.sizes(), put = (id, v) => { const e = document.getElementById(id); if (e && (v !== 1 || e.dataset.size)) { e.dataset.size = v; e.style.setProperty('--size', v); } };
+      put('bmRightF', foe); put('bmLeftF', me);
+    }
+
+    // 巨大的對手登場：鏡頭先推近，再拉遠到裝得下牠；我方在拉遠的時候變小，背景和兩邊角色用同一條曲線
+    _pullBack() {
+      const arena = document.getElementById('bmArena'), els = ['bmLeftF', 'bmRightF'].map((id) => document.getElementById(id));
+      const box = (e) => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight, e.offsetWidth], was = els.every(Boolean) && els.map(box);
+      this._size(); this._ground();
+      if (!arena || !was || !els[0].animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      const IN = 480, ALL = 1900, NEAR = 0.14, W = arena.clientWidth / 2, H = arena.clientHeight / 2, ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * k * (k * (k * 6 - 15) + 10); };
+      const back = (t) => ease((t - IN) / (ALL - IN)), zoom = (t) => 1 + NEAR * (t < IN ? ease(t / IN) : 1 - back(t));
+      els.forEach((e, i) => {
+        const to = box(e), from = i ? to : was[0], frames = Array.from({ length: 39 }, (_, n) => {
+          const t = ALL * n / 38, z = zoom(t), k = back(t), at = (a) => from[a] + (to[a] - from[a]) * k;
+          return { translate: `${(W + (at(0) - W) * z - to[0]).toFixed(2)}px ${(H + (at(1) - H) * z - to[1]).toFixed(2)}px`, scale: String(at(2) / to[2] * z) };
+        });
+        e.animate(frames, { duration: ALL });
+      });
+      this.stageBg?.zoomBy?.(zoom, ALL);
     }
 
     applyArena() {
@@ -1267,6 +1296,7 @@ ${PLAYERS.map((c) => `
       Object.assign(st, { stage: 2, mHp: F.hp, mMax: F.hp, veil: !!F.veil, rage: false, dream: 0, fury: false, guard: guardsOf(this.prefs.fighter), barrier: null, barrierHits: 0, pHp: Math.min(maxHp(st), st.pHp + F.heal), ...(st.sheltered && { sheltered: false }) });
       const m = this.mSprite;
       if (m) { if (F.canvas) m.widen(F.canvas); else if (st.first) m.narrow(); m.setChar(F.char); m.rest = 'idle'; m.heat = null; m.shield = null; m.play('enter'); }
+      F.size ? this._pullBack() : this._size();
       this.stageBg?.setCameraFocus(0.7, 0.1); this.stageBg?.burst();
       SFX.hit(false, true);
       this._banner(words(F).enter(F.name), 'fin-boss');
@@ -1431,7 +1461,7 @@ ${PLAYERS.map((c) => `
       const dealt = (st.stage === 2 ? this.first.hp : 0) + st.mMax - left, need = ok > 0 && dealt > 0 ? Math.max(1, Math.ceil(left / (dealt / ok))) : 0; // 照這場平均一題打多少來估
       const node = (name, s) => `<li class="${s}"><i></i><span>${name}</span></li>`;
       const stat = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
-      this.result = { kind, lose, me: st.fighter, foe: foe.char, canvas: foe.canvas, rage: st.stage === 2 && st.rage, scene: this.scene };
+      this.result = { kind, lose, me: st.fighter, foe: foe.char, canvas: foe.canvas, size: this.sizes(), rage: st.stage === 2 && st.rage, scene: this.scene };
       return `<section class="bm-res ${kind}" aria-label="對戰結果">
         <div class="bm-res-top"><div class="bm-res-sign"><i class="glow"></i><i class="mark"></i><h1>${win ? '勝利' : lose ? '惜敗' : '未分勝負'}</h1></div>
           <div class="bm-res-who me"><canvas width="384" height="384" aria-hidden="true"></canvas></div>${win ? '' : '<div class="bm-res-who foe"><canvas width="384" height="384" aria-hidden="true"></canvas></div>'}</div>
@@ -1449,7 +1479,7 @@ ${PLAYERS.map((c) => `
       const [a, b] = [...box.querySelectorAll('canvas')], fit = (cv, s) => { const k = 100 / 384; cv.style.cssText = `width:${cv.width * k}%;left:${-s.px * k}%;top:${-s.py * k}%`; };
       const me = new SpritePlayer(a, R.me), foe = b && new SpritePlayer(b, R.foe); fit(a, me);
       if (!foe) me.play('idle', { loop: true }); // 打贏：主角自己站中間
-      else { if (R.canvas) foe.widen(R.canvas); if (SKIN[R.foe]?.girth) b.parentNode.classList.add('girth'); fit(b, foe); me.play(R.lose ? 'ko' : 'idle', R.lose ? { holdLast: true } : { loop: true }); foe.rest = R.rage && SKIN[R.foe]?.rage ? 'rage' : 'idle'; foe.play(foe.rest, { loop: true }); }
+      else { if (R.canvas) foe.widen(R.canvas); if (SKIN[R.foe]?.girth) b.parentNode.classList.add('girth'); if (R.size[1] !== 1) a.parentNode.style.scale = R.size[1]; if (R.size[0] !== 1) b.parentNode.style.scale = R.size[0]; fit(b, foe); me.play(R.lose ? 'ko' : 'idle', R.lose ? { holdLast: true } : { loop: true }); foe.rest = R.rage && SKIN[R.foe]?.rage ? 'rage' : 'idle'; foe.play(foe.rest, { loop: true }); }
       requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('on')));
       let last = 0;
       const tick = (t) => {

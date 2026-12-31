@@ -862,6 +862,9 @@ export class BattleStageBG {
     this.camTarget.y = clamp(ny, -1, 1);
   }
 
+  /** 鏡頭遠近：fn(毫秒) 回傳放大倍率（1 是平常，不能小於 1，會露邊），ms 毫秒後回到平常 */
+  zoomBy(fn, ms) { this._zoom = { fn, ms, t0: performance.now() }; }
+
   /** 立刻觸發一次大動作，x 是落雷的水平位置（0 ~ 1，可省略） */
   burst(x) {
     const soft = this.arena === 'snow' || this.arena === 'desert';
@@ -896,7 +899,7 @@ export class BattleStageBG {
     this.view = [Math.min(this.buf[0], Math.round(w * k)), Math.min(this.buf[1], Math.round(h * k))];
     this.glCanvas.style.transform = `scale(${this.buf[0] / this.view[0]}, ${this.buf[1] / this.view[1]})`;
     const a = w / h / (16 / 9);
-    this.fit = [Math.min(1, a) / OVERSCAN, Math.min(1, 1 / a) / OVERSCAN];
+    this.wide = this.fit = [Math.min(1, a) / OVERSCAN, Math.min(1, 1 / a) / OVERSCAN];
     this._seedParticles();
     if (this.gl && this.scenes[this.arena]?.ready) this._draw(); // 馬上用新的大小補畫一次
   }
@@ -1138,6 +1141,7 @@ export class BattleStageBG {
     const t = this.time, ease = 1 - Math.exp(-dt * 3.5);
     this.cam.x += (this.camTarget.x + Math.sin(t * 0.45) * 0.18 - this.cam.x) * ease;
     this.cam.y += (this.camTarget.y + Math.cos(t * 0.35) * 0.12 - this.cam.y) * ease;
+    if (this._zoom) { const o = this._zoom, a = performance.now() - o.t0, z = a < o.ms ? Math.max(1, o.fn(a)) : 1; this.fit = this.wide.map((v) => v / z); if (z === 1 && a >= o.ms) this._zoom = null; }
     this.burstPower *= Math.exp(-dt * 1.7);
     if (this.burstPower < 0.004) this.burstPower = 0;
     const soft = (this.arena === 'snow' || this.arena === 'desert') && this.since < 6;

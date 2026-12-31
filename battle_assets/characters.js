@@ -64,7 +64,7 @@ BattleCharacters.add({
   size: [1.24, 0.88], // 跟綠色一樣，變異時才不會忽然變大變小
   tag: ['隕石吞噬', '破滅氣場'],
   awaken: '異色烈空坐超級進化！「破滅氣場」籠罩全場！', burst: 9,
-  glow: 'doomed', // 半血後身後的紅金色光暈
+  glow: 'doomed', field: 'cosmos', // 氣場：身邊最黑、往外暈開到場景裡，半血後更濃（battle_mode.css 的 .bm-field.cosmos）
   // 隕石吞噬：打中玩家就回復 6% 最大血量（16）
   devour: { heal: 0.06, text: { name: '隕石吞噬', line: '隕石吞噬！異色烈空坐回復 {n} HP' } },
   // 破滅氣場：半血後，慢速答對的傷害少四成

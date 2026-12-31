@@ -228,5 +228,20 @@
 .bm-dark.storm{background:radial-gradient(ellipse at 76% 60%,rgba(60,8,4,.3) 16%,rgba(14,4,8,.78) 100%)}
 .bm-banner.fin-doom{background:linear-gradient(90deg,#3a0d12,#8a3a12);border-color:#ffd875}
 .bm-banner.devour,.bm-pop.devour{color:#ffb27a}.bm-pop.devour .n{font-size:clamp(18px,4.6vw,30px)}
-.bm-fighter.doomed::before{content:"";position:absolute;inset:4% -6% 0 0;background:radial-gradient(closest-side,rgba(255,170,70,.44),rgba(190,40,30,.26) 58%,transparent);animation:bm-night 2.4s ease-in-out infinite alternate;pointer-events:none}
-@media (prefers-reduced-motion:reduce){.bm-fighter.doomed::before{animation:none}}
+/* 異色烈空坐的氣場：在背景和角色之間。core 的圓心是牠的身體，由內往外：黑洞般的暗場、黑霧、星雲、星塵 */
+.bm-field{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.4s ease;transform:translate(var(--bg-floor-x,0px),var(--bg-floor-y,0px))}
+.bm-field.on{opacity:1}
+.bm-field i{position:absolute;display:block;transition:opacity 1.2s ease}
+.bm-field .veil{inset:-4%;background:linear-gradient(90deg,rgba(14,4,30,.1),rgba(16,4,34,.34));opacity:.8}
+.bm-field .core{position:absolute;left:var(--fx);top:var(--fy);width:0;height:0;--r:calc(var(--fw)*1.5);transition:scale .7s cubic-bezier(.3,0,.2,1)}
+.bm-field .core i{left:calc(var(--r)*var(--k,1)*-1);top:calc(var(--r)*var(--k,1)*-1);width:calc(var(--r)*var(--k,1)*2);height:calc(var(--r)*var(--k,1)*2);background-position:center;background-size:100% 100%;background-repeat:no-repeat}
+.bm-field .dusk{--k:1.04;background:radial-gradient(closest-side,rgba(3,1,8,0.920) 0%,rgba(3,1,8,0.907) 8%,rgba(3,1,8,0.870) 17%,rgba(3,1,8,0.811) 25%,rgba(3,1,8,0.731) 33%,rgba(3,1,8,0.635) 42%,rgba(3,1,8,0.528) 50%,rgba(3,1,8,0.416) 58%,rgba(3,1,8,0.303) 67%,rgba(3,1,8,0.198) 75%,rgba(3,1,8,0.106) 83%,rgba(3,1,8,0.035) 92%,rgba(3,1,8,0.000) 100%);opacity:.76}
+.bm-field .smoke{--k:.86;background-image:url(vfx/cosmos_smoke.webp);opacity:.36;will-change:transform}
+.bm-field .neb{--k:.88;background-image:url(vfx/cosmos_nebula.webp);opacity:.6;will-change:transform}
+.bm-field .star{--k:.92;background-image:url(vfx/cosmos_stars.webp);opacity:.72;will-change:transform}
+.bm-field .ember{--k:.8;background:radial-gradient(closest-side,transparent 30%,rgba(190,44,30,.1) 48%,rgba(214,84,34,.16) 62%,rgba(190,44,30,.07) 80%,transparent);opacity:0}
+.bm-field .void{--k:.54;background:radial-gradient(closest-side,rgba(2,0,6,0.880) 0%,rgba(2,0,6,0.872) 8%,rgba(2,0,6,0.847) 17%,rgba(2,0,6,0.807) 25%,rgba(2,0,6,0.751) 33%,rgba(2,0,6,0.682) 42%,rgba(2,0,6,0.601) 50%,rgba(2,0,6,0.510) 58%,rgba(2,0,6,0.411) 67%,rgba(2,0,6,0.306) 75%,rgba(2,0,6,0.199) 83%,rgba(2,0,6,0.094) 92%,rgba(2,0,6,0.000) 100%)}
+.bm-field .ground{left:calc(var(--fx) - var(--fw)*1.1);top:calc(var(--ff) - var(--fw)*.42);width:calc(var(--fw)*2.2);height:calc(var(--fw)*.72);background:url(vfx/cosmos_ground.webp) center/100% 100% no-repeat;opacity:.4}
+.bm-field.deep .veil{opacity:1}.bm-field.deep .dusk{opacity:.88}.bm-field.deep .smoke{opacity:.45}.bm-field.deep .star{opacity:.9}.bm-field.deep .neb{opacity:.76}.bm-field.deep .ember{opacity:1}.bm-field.deep .ground{opacity:.62}
+.bm-field.deep .core{scale:1.08}.bm-field.surge .core{scale:1.12}.bm-field.deep.surge .core{scale:1.22}.bm-field.surge .neb{opacity:.85}.bm-field.deep.surge .neb{opacity:1}
+@media (prefers-reduced-motion:reduce){.bm-field .core{transition:none}}

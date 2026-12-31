@@ -540,6 +540,7 @@ ${PLAYERS.map((c) => `
         ...(first && { first, entering: true }), // 第一關不是超夢時才有
       };
       const mutant = pickVariant(this.state.boss); if (mutant) this.state.mutant = mutant;
+      if (mutant && BOSSES[mutant].field) setTimeout(() => ['smoke', 'nebula', 'stars', 'ground'].forEach((n) => { new Image().src = `${ASSET_BASE}vfx/${BOSSES[mutant].field}_${n}.webp`; }), 6000); // 氣場的圖先載好
       ensureManifest().then(() => this.state && preloadFighter(this.prefs.fighter, this.final.char, this.first.char, BOSSES[this.state.mutant]?.char));
     }
 
@@ -640,7 +641,31 @@ ${PLAYERS.map((c) => `
       lf.style.bottom = canal ? `${up.toFixed(1)}px` : h < 170 ? '4px' : '10px'; rf.style.bottom = canal ? `${up.toFixed(1)}px` : h < 170 ? '5px' : '14px';
       // 手機畫面扁、角色變小時，往中間靠一點才會站在平台上
       const near = (el) => { const side = h < 170 && w < 700 ? Math.max(0, w * 0.21 - el.offsetWidth / 2) : 0; return side > 16 ? `${side.toFixed(1)}px` : ''; };
-      lf.style.left = near(lf); rf.style.right = near(rf);
+      lf.style.left = near(lf); rf.style.right = near(rf); this._fieldFit();
+    }
+
+    // field：BOSS 自己散發的氣場。身邊最黑、往外慢慢暈開，場景跟著變暗，星雲繞著牠慢慢轉
+    _field() {
+      const st = this.state, F = this.final, arena = document.getElementById('bmArena');
+      const on = !!F.field && st.stage === 2 && !this.between && st.mHp > 0;
+      let e = this.fieldEl; if (e && !e.isConnected) e = this.fieldEl = null;
+      if (!on) { if (!(F.field && st.stage === 2 && e?.classList.contains('on') && this.mSprite && this.mSprite.moveId !== 'ko')) e?.classList.remove('on'); return; } // 最後一擊打中、倒下時才散開（_fieldStep）
+      if (!e && arena) {
+        arena.insertAdjacentHTML('beforeend', `<div class="bm-field ${F.field}" id="bmField" aria-hidden="true"><i class="veil"></i><div class="core" id="bmFieldCore"><i class="dusk"></i><i class="smoke" id="bmFieldA"></i><i class="neb" id="bmFieldB"></i><i class="star" id="bmFieldC"></i><i class="ember"></i><i class="void"></i></div><i class="ground"></i></div>`);
+        e = this.fieldEl = document.getElementById('bmField'); this.fieldSpin = ['A', 'B', 'C'].map((k) => document.getElementById('bmField' + k)); void e?.offsetWidth;
+      }
+      if (!e) return;
+      this._fieldFit(); e.classList.add('on'); e.classList.toggle('deep', this.mSprite?.rest === 'rage');
+    }
+    _fieldFit() { // 圓心對準 BOSS 的身體中間
+      const e = this.fieldEl, rf = e?.isConnected && document.getElementById('bmRightF'); if (!rf) return;
+      e.style.setProperty('--fx', `${rf.offsetLeft + rf.offsetWidth * 0.44}px`); e.style.setProperty('--fy', `${rf.offsetTop + rf.offsetHeight * 0.56}px`); e.style.setProperty('--fw', `${rf.offsetWidth}px`); e.style.setProperty('--ff', `${rf.offsetTop + rf.offsetHeight * 0.97}px`);
+    }
+    _fieldStep(dt) {
+      if (this.state?.mHp <= 0 && this.mSprite?.moveId === 'ko') this.fieldEl.classList.remove('on'); // 跟角色用同一個節奏更新，站著等答題時不會多耗電
+      if (!this.fieldEl?.isConnected || !this.fieldEl.classList.contains('on') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      const v = this.fieldV = (this.fieldV ?? 1) + ((this.fieldEl.classList.contains('surge') ? 5 : 1) - (this.fieldV ?? 1)) * Math.min(1, dt * 3), t = this.fieldT = (this.fieldT || 0) + dt * v;
+      [-2.2, 3.4, 1.5].forEach((w, i) => { const b = 1 + 0.03 * Math.sin(t * (0.7 + i * 0.23) + i * 2); this.fieldSpin[i].style.transform = `rotate(${(t * w).toFixed(2)}deg) scale(${b.toFixed(4)})`; });
     }
 
     // 運河場景的地面比較高，巨大的對手要再小一點，頭才不會頂到血條
@@ -700,6 +725,7 @@ ${PLAYERS.map((c) => `
         this.cSprite?.step(dt);
         this.mSprite?.step(dt);
         this.gemFlow?.step(dt);
+        if (this.fieldEl) this._fieldStep(dt);
       };
       this.rafId = requestAnimationFrame(loop);
     }
@@ -906,6 +932,7 @@ ${PLAYERS.map((c) => `
       document.getElementById('bmRightF')?.classList.toggle(this.final.glow || 'night', !!tag && this.mSprite?.rest === 'rage');
       document.getElementById('bmRightF')?.classList.toggle('gone', !!tag === false && st.stage === 2 && !!this.final.tag);
       this._dreamUI(); this._joltUI();
+      if (this.final.field || this.fieldEl) this._field();
       const tr = document.getElementById('bmTrait');
       if (tr) {
         const aura = auraOf(st), W = words(f), C = f.clone, S = f.shelter;
@@ -1362,11 +1389,14 @@ ${PLAYERS.map((c) => `
       this.dash?.cancel();
       if (!el.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
       const a = el.getBoundingClientRect(), b = lf.getBoundingClientRect(), x = a.left > b.left ? -Math.max(0, a.left - b.left - b.width * reach) : Math.max(0, b.left - a.left - b.width * reach);
-      this.dash = el.animate([
+      const path = [
         { translate: '0px 0px', offset: 0 }, { translate: '0px 0px', offset: go / len, easing: 'cubic-bezier(.5,0,.2,1)' },
         { translate: `${x}px 0px`, offset: near / len }, { translate: `${x}px 0px`, offset: back / len, easing: 'cubic-bezier(.4,0,.3,1)' },
         { translate: '0px 0px', offset: Math.min(1, home / len) }, { translate: '0px 0px', offset: 1 },
-      ], { duration: len });
+      ];
+      this.dash = el.animate(path, { duration: len });
+      const core = el.id === 'bmRightF' && document.getElementById('bmFieldCore'); // 氣場跟著牠一起衝
+      if (core) { const f = core.animate(path, { duration: len }); this.dash.oncancel = () => f.cancel(); }
     }
     // 把畫好的星星、影子球、月亮、花瓣從玩家面前送到敵人身上
     _shoot(charId, mv, lf, rf, to = [218, 226], slot = 'flying') {
@@ -1456,6 +1486,7 @@ ${PLAYERS.map((c) => `
         if (i === mv.hit) land();
       } });
       if (mv.dash) this._dash(rf, lf, mv.dash, len, mv.reach);
+      if (F.field) { this.fieldEl?.classList.add('surge'); this._later(() => this.fieldEl?.classList.remove('surge'), len * 0.75); } // 出招時氣場漲大
       this._later(land, len + 250); // 圖沒載到也能正常結算
       this._later(() => { arena.classList.remove('finisher-m'); this.stageBg?.setCameraFocus(0, 0); }, len + 150);
       return { moveName: mv.name, ended: st.pHp <= 0 };
